@@ -1033,8 +1033,8 @@ export const bloqueEntrenamiento = pgTable("bloque_entrenamiento", {
   nombre: varchar("nombre", { length: 255 }).notNull(),
   // "diaInicio"/"diaFin" y no "fechaInicio"/"fechaFin": ver nota en
   // tarea_diaria — evita que la ruta de sync los trate como timestamp.
-  diaInicio: varchar("dia_inicio", { length: 10 }).notNull(),
-  diaFin: varchar("dia_fin", { length: 10 }).notNull(),
+  diaInicio: varchar("dia_inicio", { length: 10 }),
+  diaFin: varchar("dia_fin", { length: 10 }),
   ejeProgresionDefault: varchar("eje_progresion_default", {
     length: 20,
   }).notNull(),
@@ -1058,6 +1058,8 @@ export const registroActividad = pgTable("registro_actividad", {
   resultados: jsonb("resultados").notNull(), // ResultadoEjercicio[]
   planificado: jsonb("planificado"), // ResultadoEjercicio[] — el plan de ese día con la progresión aplicada
   pasoBloque: integer("paso_bloque"),
+  nivelRutinaUsado: integer("nivel_rutina_usado"),
+  nivelRutinaPlanificado: integer("nivel_rutina_planificado"),
   notas: text("notas"),
   creadoEn: timestamp("creado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),
@@ -1134,8 +1136,8 @@ export const entregable = pgTable("entregable", {
   objetivoId: varchar("objetivo_id", { length: 255 }).notNull(), // ancestro denormalizado
   titulo: varchar("titulo", { length: 255 }).notNull(),
   descripcion: text("descripcion"),
-  diaInicio: varchar("dia_inicio", { length: 10 }).notNull(),
-  diaLimite: varchar("dia_limite", { length: 10 }).notNull(),
+  diaInicio: varchar("dia_inicio", { length: 10 }),
+  diaLimite: varchar("dia_limite", { length: 10 }),
   cantidadObjetivo: doublePrecision("cantidad_objetivo"),
   unidad: varchar("unidad", { length: 50 }),
   progresoActual: doublePrecision("progreso_actual").default(0).notNull(),
@@ -1180,6 +1182,9 @@ export const actividadPersonal = pgTable("actividad_personal", {
   procedimientoEjecucionId: varchar("procedimiento_ejecucion_id", {
     length: 255,
   }),
+  nivelOrigen: integer("nivel_origen"),
+  progresionNivelId: varchar("progresion_nivel_id", { length: 255 }),
+  porcentajeParcial: integer("porcentaje_parcial"),
   creadoEn: timestamp("creado_en").defaultNow().notNull(),
   actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),
@@ -1319,4 +1324,26 @@ export const recursoOficina = pgTable("recurso_oficina", {
   orden: integer("orden").default(0).notNull(),
   creadoEn: timestamp("creado_en").defaultNow().notNull(),
   actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
+});
+
+// ==========================================
+// Progresión por Niveles (Tabla Desacoplada B2)
+// ==========================================
+export const progresionNiveles = pgTable("progresion_niveles", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  entidadTipo: varchar("entidad_tipo", { length: 30 }).notNull(), // entregable | rutina | bloque_entrenamiento
+  entidadId: varchar("entidad_id", { length: 255 }).notNull(),
+  nombre: varchar("nombre", { length: 255 }).notNull(),
+  nivelActual: integer("nivel_actual").default(1).notNull(),
+  rachaSemanasNivelActual: integer("racha_semanas_nivel_actual")
+    .default(0)
+    .notNull(),
+  niveles: jsonb("niveles").default([]).notNull(), // DefinicionNivel[]
+  reglas: jsonb("reglas").notNull(), // ReglasTransicionNivel
+  semanaActiva: jsonb("semana_activa"), // ConfigSemanaActiva | null
+  historial: jsonb("historial").default([]).notNull(), // RegistroCambioNivel[]
+  activo: boolean("activo").default(true).notNull(),
+  creadoEn: timestamp("creado_en").defaultNow().notNull(),
+  actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
+  eliminadoEn: timestamp("eliminado_en"),
 });

@@ -91,6 +91,12 @@ export interface Actividad {
   procedimientoId?: string;
   /** ID de la ejecución activa del procedimiento con sus checks en curso. */
   procedimientoEjecucionId?: string;
+  /** Si nació de un sistema de Progresión por Niveles, qué nivel estaba activo (0=Descarga, 1, 2...). */
+  nivelOrigen?: number;
+  /** ID de la progresión de niveles que generó esta actividad. */
+  progresionNivelId?: string;
+  /** Avance parcial explícito (0..100) para actividades sin cantidadObjetivo numérica. */
+  porcentajeParcial?: number;
   creadoEn: number;
   actualizadoEn: number;
 }
@@ -130,6 +136,9 @@ export const crearActividadSchema = z
     origenInboxId: z.string().optional(),
     procedimientoId: z.string().optional(),
     procedimientoEjecucionId: z.string().optional(),
+    nivelOrigen: z.number().int().min(0).optional(),
+    progresionNivelId: z.string().optional(),
+    porcentajeParcial: z.number().min(0).max(100).optional(),
   })
   .refine((v) => v.tipo === "backlog" || !!v.diaTarea, {
     message: "Las actividades de enfoque/mantenimiento necesitan una fecha.",

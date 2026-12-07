@@ -10,6 +10,8 @@ import { useToast } from "../../../hooks/useToast";
 import { GestionarRegistroActividadUseCase } from "../../../../application/use-cases/personal/gestionar-registro-actividad.use-case";
 import { obtenerDiaTareaHoy } from "../../../../domain/entidades/personal.entity";
 import type {
+  EstructuraSeries,
+  EstructuraTiempo,
   ItemCalentamiento,
   PlantillaRutina,
 } from "../../../../domain/entidades/rutina.entity";
@@ -19,6 +21,10 @@ import {
   rutinasDelDia,
   type PlanSesion,
 } from "../../../../domain/entidades/progresion-entrenamiento.entity";
+import {
+  aplicarNivelARutina,
+  ordenarNiveles,
+} from "../../../../domain/entidades/progresion-niveles.entity";
 
 const useCase = new GestionarRegistroActividadUseCase();
 const SIN_PLANTILLAS: never[] = [];
@@ -93,6 +99,7 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
     ) || SIN_EJERCICIOS;
 
   const [plantillaId, setPlantillaId] = useState("");
+  const [nivelEnVivo, setNivelEnVivo] = useState<number | null>(null);
   const [editando, setEditando] = useState(false);
   const [resultadosEdicion, setResultadosEdicion] = useState<
     ResultadoEjercicio[]
@@ -126,6 +133,53 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
       bloqueActivo?.descargas,
     ]
   );
+
+  // Escalera de niveles de esta rutina (si tiene configurada)
+  const progRutina = useLiveQuery(
+    () =>
+      plantillaId
+        ? db.progresion_niveles
+            .where("entidadId")
+            .equals(plantillaId)
+            .and((p) => p.entidadTipo === "rutina" && p.activo)
+            .first()
+        : undefined,
+    [plantillaId]
+  );
+
+  const nivelesRutina = progRutina ? ordenarNiveles(progRutina.niveles) : [];
+  const nivelPlanificadoRutina = progRutina?.nivelActual;
+  const nivelElegidoRutina =
+    nivelEnVivo !== null ? nivelEnVivo : nivelPlanificadoRutina;
+  const defNivelElegido =
+    nivelElegidoRutina !== undefined
+      ? nivelesRutina.find((n) => n.nivel === nivelElegidoRutina)
+      : undefined;
+
+  const nombrePorEjercicioId = new Map(ejercicios.map((e) => [e.id, e.nombre]));
+  const estructuraConNivel =
+    plantilla && defNivelElegido
+      ? aplicarNivelARutina(plantilla, defNivelElegido, nombrePorEjercicioId)
+      : undefined;
+
+  const resultadosDesdeNivel = (): ResultadoEjercicio[] | undefined => {
+    if (!plantilla || !estructuraConNivel) return undefined;
+    if (plantilla.tipoEstructura === "series") {
+      const est = estructuraConNivel as EstructuraSeries;
+      return est.bloques.map((b) => ({
+        ejercicioId: b.ejercicioId,
+        nivelUsado: b.nivel,
+        sets: b.sets.map((s) => ({ ...s })),
+      }));
+    }
+    const est = estructuraConNivel as EstructuraTiempo;
+    return est.ejercicioIds.map((ejercicioId) => ({
+      ejercicioId,
+      sets: [],
+      rondasCompletadas: est.numeroRondas,
+    }));
+  };
+
   const plan: PlanSesion | undefined = planInfo?.plan;
   const programada = bloqueActivo?.rutinasProgramadas.find(
     (r) => r.plantillaId === plantillaId
@@ -138,7 +192,10 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
 
   const iniciarExcepcion = () => {
     if (!plantilla) return;
-    if (plan) {
+    const desdeNivel = resultadosDesdeNivel();
+    if (desdeNivel) {
+      setResultadosEdicion(desdeNivel);
+    } else if (plan) {
       setResultadosEdicion(resultadosDePlan(plan));
     } else if (plantilla.tipoEstructura === "series") {
       const estructura = plantilla.estructura as {
@@ -158,6 +215,7 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
 
   const finalizar = (idOk?: string) => {
     setPlantillaId("");
+    setNivelEnVivo(null);
     setEditando(false);
     setNotas("");
     setResultadosEdicion([]);
@@ -170,7 +228,14 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
     const res = await useCase.registrarComoPlanificado(
       plantilla.id,
       hoy,
-      bloqueActivo?.id
+      bloqueActivo?.id,
+      progRutina
+        ? {
+            nivelRutinaUsado: nivelElegidoRutina,
+            nivelRutinaPlanificado: nivelPlanificadoRutina,
+            resultadosOverride: resultadosDesdeNivel(),
+          }
+        : undefined
     );
     setGuardando(false);
     if (res.ok) finalizar(res.valor);
@@ -186,6 +251,8 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
       diaTarea: hoy,
       comoPlanificado: false,
       resultados: resultadosEdicion,
+      nivelRutinaUsado: nivelElegidoRutina,
+      nivelRutinaPlanificado: nivelPlanificadoRutina,
       notas: notas || undefined,
     });
     setGuardando(false);
@@ -274,6 +341,47 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
 
       {plantilla && (
         <div className="flex flex-col gap-2">
+          {/* Selector de Nivel en Vivo para hoy (si esta rutina tiene escalera de niveles) */}
+          {nivelesRutina.length > 0 && (
+            <div className="flex flex-col gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-bold text-emerald-300">
+                  🎮 Elegí qué nivel hacés hoy ({plantilla.nombre}):
+                </span>
+                {nivelElegidoRutina !== nivelPlanificadoRutina && (
+                  <span className="text-[11px] font-semibold text-amber-300">
+                    Adaptado a Nv. {nivelElegidoRutina} (planificado: Nv.{" "}
+                    {nivelPlanificadoRutina})
+                  </span>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {nivelesRutina.map((nv) => {
+                  const activo = nivelElegidoRutina === nv.nivel;
+                  const esPlan = nivelPlanificadoRutina === nv.nivel;
+                  return (
+                    <button
+                      key={nv.nivel}
+                      type="button"
+                      onClick={() => setNivelEnVivo(nv.nivel)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition-all ${
+                        activo
+                          ? nv.esDescarga || nv.nivel === 0
+                            ? "border-sky-500 bg-sky-500/20 text-sky-300"
+                            : "border-emerald-500 bg-emerald-500/20 text-emerald-300"
+                          : "border-[#2A2A2E] bg-[#141417] text-zinc-400 hover:text-zinc-200"
+                      }`}
+                    >
+                      {nv.esDescarga || nv.nivel === 0 ? "🔋 " : ""}
+                      Nv. {nv.nivel} · {nv.titulo}
+                      {esPlan ? " ★" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {plan && (
             <span className="text-[11px] text-zinc-500">
               Semana de progresión {plan.paso}
@@ -294,69 +402,126 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
             }
             texto={programada?.calentamientoBase ?? plantilla.calentamiento}
           />
-          {plan && plan.ejercicios.length > 0 && (
-            <div className="flex flex-col gap-1 rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] p-2">
+          {/* Vista del Desarrollo ajustada al Nivel elegido en vivo (prioridad sobre plan plano) */}
+          {estructuraConNivel && defNivelElegido ? (
+            <div className="flex flex-col gap-1 rounded-lg border border-emerald-500/30 bg-[#0D0D0F] p-2.5">
               <span className="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
-                Desarrollo
+                Desarrollo — Nivel {defNivelElegido.nivel} (
+                {defNivelElegido.titulo})
               </span>
-              {plan.ejercicios.map((e) => {
-                const s = e.sets[0] ?? {};
-                const cantidad =
-                  s.reps ??
-                  (s.tiempoSeg
-                    ? `${s.tiempoSeg}s`
-                    : s.distanciaM
-                      ? `${s.distanciaM}m`
-                      : undefined);
-                return (
-                  <span key={e.ejercicioId} className="text-xs text-zinc-200">
-                    {nombreEjercicio(e.ejercicioId)}
-                    {cantidad !== undefined && (
-                      <span className="text-zinc-400">
-                        {" "}
-                        {e.sets.length}x{cantidad}
-                        {s.pesoKg ? ` @ ${s.pesoKg} kg` : ""}
-                      </span>
-                    )}
-                    {e.nivel !== undefined && (
-                      <span className="text-violet-300">
-                        {" "}
-                        ·{" "}
-                        {nombreNivel(e.ejercicioId, e.nivel) ??
-                          `nivel ${e.nivel}`}
-                      </span>
-                    )}
-                    {e.minimo && (
-                      <span className="text-sky-400">
-                        {" "}
-                        · mín.{" "}
-                        {[
-                          e.minimo.series && `${e.minimo.series} series`,
-                          e.minimo.reps && `${e.minimo.reps} reps`,
-                          e.minimo.pesoKg && `${e.minimo.pesoKg} kg`,
-                        ]
-                          .filter(Boolean)
-                          .join(", ")}
-                      </span>
-                    )}
-                  </span>
-                );
-              })}
-              {plan.tipoEstructura === "tiempo" && plan.tiempo && (
-                <span className="text-xs text-zinc-400">
+              {plantilla.tipoEstructura === "series" ? (
+                (estructuraConNivel as EstructuraSeries).bloques.map((b) => {
+                  const s = b.sets[0] ?? {};
+                  const cantidad =
+                    s.reps ??
+                    (s.tiempoSeg
+                      ? `${s.tiempoSeg}s`
+                      : s.distanciaM
+                        ? `${s.distanciaM}m`
+                        : undefined);
+                  return (
+                    <span key={b.ejercicioId} className="text-xs text-zinc-200">
+                      {nombreEjercicio(b.ejercicioId)}
+                      {cantidad !== undefined && (
+                        <span className="text-zinc-400">
+                          {" "}
+                          {b.sets.length}x{cantidad}
+                          {s.pesoKg ? ` @ ${s.pesoKg} kg` : ""}
+                        </span>
+                      )}
+                      {b.nivel !== undefined && (
+                        <span className="text-violet-300">
+                          {" "}
+                          ·{" "}
+                          {nombreNivel(b.ejercicioId, b.nivel) ??
+                            `nivel ${b.nivel}`}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })
+              ) : (
+                <span className="text-xs text-zinc-300">
                   {[
-                    plan.tiempo.numeroRondas &&
-                      `${plan.tiempo.numeroRondas} rondas`,
-                    plan.tiempo.tiempoTrabajoSeg &&
-                      `${plan.tiempo.tiempoTrabajoSeg}s trabajo`,
-                    plan.tiempo.tiempoDescansoSeg &&
-                      `${plan.tiempo.tiempoDescansoSeg}s descanso`,
+                    (estructuraConNivel as EstructuraTiempo).numeroRondas &&
+                      `${(estructuraConNivel as EstructuraTiempo).numeroRondas} rondas`,
+                    (estructuraConNivel as EstructuraTiempo).tiempoTrabajoSeg &&
+                      `${(estructuraConNivel as EstructuraTiempo).tiempoTrabajoSeg}s trabajo`,
+                    (estructuraConNivel as EstructuraTiempo)
+                      .tiempoDescansoSeg &&
+                      `${(estructuraConNivel as EstructuraTiempo).tiempoDescansoSeg}s descanso`,
                   ]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
               )}
             </div>
+          ) : (
+            plan &&
+            plan.ejercicios.length > 0 && (
+              <div className="flex flex-col gap-1 rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] p-2">
+                <span className="text-[10px] font-bold tracking-wider text-emerald-400 uppercase">
+                  Desarrollo
+                </span>
+                {plan.ejercicios.map((e) => {
+                  const s = e.sets[0] ?? {};
+                  const cantidad =
+                    s.reps ??
+                    (s.tiempoSeg
+                      ? `${s.tiempoSeg}s`
+                      : s.distanciaM
+                        ? `${s.distanciaM}m`
+                        : undefined);
+                  return (
+                    <span key={e.ejercicioId} className="text-xs text-zinc-200">
+                      {nombreEjercicio(e.ejercicioId)}
+                      {cantidad !== undefined && (
+                        <span className="text-zinc-400">
+                          {" "}
+                          {e.sets.length}x{cantidad}
+                          {s.pesoKg ? ` @ ${s.pesoKg} kg` : ""}
+                        </span>
+                      )}
+                      {e.nivel !== undefined && (
+                        <span className="text-violet-300">
+                          {" "}
+                          ·{" "}
+                          {nombreNivel(e.ejercicioId, e.nivel) ??
+                            `nivel ${e.nivel}`}
+                        </span>
+                      )}
+                      {e.minimo && (
+                        <span className="text-sky-400">
+                          {" "}
+                          · mín.{" "}
+                          {[
+                            e.minimo.series && `${e.minimo.series} series`,
+                            e.minimo.reps && `${e.minimo.reps} reps`,
+                            e.minimo.pesoKg && `${e.minimo.pesoKg} kg`,
+                          ]
+                            .filter(Boolean)
+                            .join(", ")}
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+                {plan.tipoEstructura === "tiempo" && plan.tiempo && (
+                  <span className="text-xs text-zinc-400">
+                    {[
+                      plan.tiempo.numeroRondas &&
+                        `${plan.tiempo.numeroRondas} rondas`,
+                      plan.tiempo.tiempoTrabajoSeg &&
+                        `${plan.tiempo.tiempoTrabajoSeg}s trabajo`,
+                      plan.tiempo.tiempoDescansoSeg &&
+                        `${plan.tiempo.tiempoDescansoSeg}s descanso`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                )}
+              </div>
+            )
           )}
         </div>
       )}

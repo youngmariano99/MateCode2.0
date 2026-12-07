@@ -203,7 +203,85 @@ export class GestionarActividadesUseCase {
   }
 
   public async completarActividad(id: string): Promise<Resultado<void>> {
+    const actividad = await db.actividad.get(id);
+    if (
+      actividad?.cantidadObjetivo &&
+      (actividad.progresoActual ?? 0) < actividad.cantidadObjetivo
+    ) {
+      const actualizadoEn = Date.now();
+      await db.actividad.update(id, {
+        progresoActual: actividad.cantidadObjetivo,
+        porcentajeParcial: 100,
+        actualizadoEn,
+      });
+      await QueueService.encolar("actividad", "editar", id, {
+        id,
+        progresoActual: actividad.cantidadObjetivo,
+        porcentajeParcial: 100,
+        actualizadoEn,
+      });
+    }
     return this.cambiarEstado(id, "completada");
+  }
+
+  /**
+   * Marca un avance parcial explícito (ej. 50% en tareas sin cantidad numérica,
+   * o setea un valor absoluto de progresoActual en tareas cuantificables) para
+   * que el cálculo semanal por niveles refleje el esfuerzo real.
+   */
+  public async registrarParcial(
+    id: string,
+    opciones: { porcentajeParcial?: number; progresoAbsoluto?: number }
+  ): Promise<Resultado<void>> {
+    const actividad = await db.actividad.get(id);
+    if (!actividad) {
+      return Resultado.falla(
+        new ErrorNoEncontrado("No se encontró la actividad.")
+      );
+    }
+    const actualizadoEn = Date.now();
+    const patch: Partial<Actividad> = { actualizadoEn };
+
+    if (opciones.progresoAbsoluto !== undefined) {
+      const val = Math.max(0, opciones.progresoAbsoluto);
+      patch.progresoActual = val;
+      if (actividad.cantidadObjetivo && val >= actividad.cantidadObjetivo) {
+        patch.estado = "completada";
+        patch.porcentajeParcial = 100;
+      } else {
+        patch.estado = "pendiente";
+        if (actividad.cantidadObjetivo && actividad.cantidadObjetivo > 0) {
+          patch.porcentajeParcial = Math.min(
+            100,
+            Math.round((val / actividad.cantidadObjetivo) * 100)
+          );
+        }
+      }
+    } else if (opciones.porcentajeParcial !== undefined) {
+      const pct = Math.max(
+        0,
+        Math.min(100, Math.round(opciones.porcentajeParcial))
+      );
+      patch.porcentajeParcial = pct;
+      patch.estado = pct >= 100 ? "completada" : "pendiente";
+    }
+
+    try {
+      await db.actividad.update(id, patch);
+      await QueueService.encolar("actividad", "editar", id, { id, ...patch });
+      if (actividad.entregableId) {
+        await recomputarEntregable(actividad.entregableId);
+      }
+      return Resultado.exito(undefined);
+    } catch (err) {
+      return Resultado.falla(
+        new ErrorDominio(
+          err instanceof Error
+            ? err.message
+            : "Error al guardar avance parcial."
+        )
+      );
+    }
   }
 
   public async cancelarActividad(

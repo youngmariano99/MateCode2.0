@@ -43,6 +43,10 @@ export interface RegistroActividad {
   planificado?: ResultadoEjercicio[];
   /** Paso de progresión del bloque en ese día. */
   pasoBloque?: number;
+  /** Nivel de la rutina realmente ejecutado ese día (0=Descarga, 1, 2...) si se eligió uno. */
+  nivelRutinaUsado?: number;
+  /** Nivel de rutina que estaba planificado para ese día (para comparar si bajó/subió en vivo). */
+  nivelRutinaPlanificado?: number;
   notas?: string;
   creadoEn: number;
 }
@@ -72,6 +76,8 @@ export const registrarActividadSchema = z.object({
   resultados: z.array(resultadoEjercicioSchema).default([]),
   planificado: z.array(resultadoEjercicioSchema).optional(),
   pasoBloque: z.number().int().optional(),
+  nivelRutinaUsado: z.number().int().min(0).optional(),
+  nivelRutinaPlanificado: z.number().int().min(0).optional(),
   notas: z.string().optional(),
 });
 export type RegistrarActividadInput = z.input<typeof registrarActividadSchema>;

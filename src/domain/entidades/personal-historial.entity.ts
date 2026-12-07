@@ -18,6 +18,7 @@ export const TIPOS_ENTIDAD_HISTORIAL = [
   "bloque",
   "procedimiento",
   "ejecucion_procedimiento",
+  "progresion_niveles",
 ] as const;
 export type TipoEntidadHistorial = (typeof TIPOS_ENTIDAD_HISTORIAL)[number];
 
@@ -38,6 +39,12 @@ export const ACCIONES_HISTORIAL = [
   "mover_rutina",
   "editar_progresion",
   "reestructurar",
+  // Progresión por Niveles (estilo RPG)
+  "subir_nivel",
+  "mantener_nivel",
+  "bajar_nivel",
+  "activar_descarga",
+  "cambiar_nivel",
 ] as const;
 export type AccionHistorial = (typeof ACCIONES_HISTORIAL)[number];
 

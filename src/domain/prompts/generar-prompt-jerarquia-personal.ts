@@ -56,11 +56,10 @@ Toda planificación, auditoría o generación de registros (Áreas, Objetivos, P
 - Tope de Proyecto y Entregable (30 días / 1 Mes): Todo Proyecto Personal y Entregable se define exclusivamente para el mes en curso (sprint mensual).
 - Tope de reparto y Actividad Diaria (7 días / 1 Semana): Queda estrictamente PROHIBIDO ejecutar la función "reparto" para autogenerar actividades más allá de los próximos 7 días (revisión dominical).
 
-2. CALIBRACIÓN BASADA EN EVIDENCIA (SIN ESCALAMIENTO AUTOMÁTICO):
-- Prohibición de Progresión Ciega: Queda prohibido programar subidas automáticas de dificultad, tiempo o volumen entre semanas o meses futuros.
-- Regla de Estabilización por Cumplimiento:
-  * Si el cumplimiento fue < 80%: Se mantienen exactamente los mismos niveles y volúmenes para el siguiente período sin aumentar la exigencia.
-  * Si el cumplimiento fue ≥ 80% durante 4 semanas consecutivas: Recién entonces se habilita un incremento gradual de carga.
+2. CALIBRACIÓN BASADA EN EVIDENCIA Y SISTEMA DE NIVELES (SIN ESCALAMIENTO AUTOMÁTICO):
+- Prohibición de Progresión Ciega atada al Calendario: Queda prohibido programar subidas automáticas de dificultad, tiempo o volumen en fechas futuras fijas.
+- Modelo Videojuego / Niveles (Desacoplado de Fechas): Los hábitos y frentes repetitivos se modelan como Escaleras de Niveles (Nivel 0 Descarga, Nivel 1 Base, Nivel 2 Ritmo, Nivel 3 Tracción...) usando días de la semana (Lun..Dom) y carga por día, sin atarlos a fechas futuras.
+- Regla de Estabilización por Cumplimiento (con parciales incluidos): Al cierre de cada semana se audita el porcentaje real ponderado (incluyendo avances parciales) frente a bandas configurables (ej. ≥ 80% habilita subir, 60–79% mantener, < 40% bajar o activar Nivel 0 Descarga). El usuario también puede adaptar la semana a los días disponibles reales si arranca a mitad de semana.
 
 3. ARQUITECTURA Y TOPES DE SIMULTANEIDAD (WIP LIMITS):
 - Áreas Personales (Máximo 3 a 4): Deben garantizar el equilibrio Producción / Capacidad de Producción (P/CP): 1) Profesional e Ingresos, 2) Salud Integral (unifica salud y deporte) y 3) Vida Personal, Familia y Descanso. NINGÚN plan es válido si omite la dimensión familiar o de descanso.

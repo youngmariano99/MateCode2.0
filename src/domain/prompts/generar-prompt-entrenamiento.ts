@@ -14,7 +14,7 @@ const NOTA_PROGRESION = `PROGRESIÓN — dentro de un bloque las rutinas NO se r
 
 const NOTA_MINIMOS = `MÍNIMOS — cada ejercicio con progresión lleva "minimo" ({ "series", "reps", "pesoKg", "nivel", "tiempoSeg" }, los que apliquen): es el piso al que el plan nunca baja, ni por una semana de descarga ni por una regla negativa, y lo que cuenta como cumplido en un día flojo. Normalmente es el valor base o un poco menos.`;
 
-const NOTA_DESCARGA = `DESCARGA — en bloques de 4 semanas o más incluí una semana de descarga con "descargas" en el bloque: [{ "paso": 4, "factor": 0.7 }] (paso = semana de progresión; 0,7 = se entrena al 70 % del volumen y la carga, sin bajar de los mínimos).`;
+const NOTA_DESCARGA = `DESCARGA Y SISTEMA DE NIVELES (MODO VIDEOJUEGO) — En MateCode 2.0 tanto cada Rutina como el Bloque pueden organizarse por Niveles desacoplados del calendario (Nivel 0 = Descarga ~60-70%, Nivel 1 = Base, Nivel 2, Nivel 3...). El usuario puede cambiar el nivel de una rutina en vivo el día que entrena y decidir cada semana si subir, mantener, bajar o activar Semana de Descarga según su % real cumplido. En bloques clásicos de 4 semanas o más incluí también "descargas": [{ "paso": 4, "factor": 0.7 }].`;
 
 const NOTA_CALENTAMIENTO = `CALENTAMIENTO → DESARROLLO — toda rutina (menos las de pausa_activa) tiene dos partes bien armadas: "calentamiento" es una LISTA de ejercicios con cantidades ([{ "nombre": "...", "series": 2, "reps": 10 }] o con "tiempoSeg", y "nota" opcional como "por lado") y "ejercicios" es el desarrollo (series, reps, kg, nivel). No uses texto libre para el calentamiento.`;
 

@@ -65,6 +65,7 @@ import type {
   EjecucionProcedimiento,
 } from "../../domain/entidades/procedimiento.entity";
 import type { RecursoOficina } from "../../domain/entidades/recurso-oficina.entity";
+import type { ProgresionNiveles } from "../../domain/entidades/progresion-niveles.entity";
 
 export interface CatalogoErrorRow {
   codigo: string;
@@ -193,6 +194,9 @@ export class MateCodeDB extends Dexie {
 
   // Oficina Virtual: Baúl de recursos, accesos directos e hitos
   public recurso_oficina!: Table<RecursoOficina, string>;
+
+  // Progresión por Niveles (desacoplada para Entregables, Rutinas y Bloques)
+  public progresion_niveles!: Table<ProgresionNiveles, string>;
 
   constructor() {
     super("MateCodeLocalDB");
@@ -1241,6 +1245,12 @@ export class MateCodeDB extends Dexie {
     // Oficina Virtual: Recursos, enlaces útiles, accesos personalizados e hitos
     this.version(31).stores({
       recurso_oficina: "id, tipo, fechaLimite, orden, creadoEn",
+    });
+
+    // Progresión por Niveles (estilo RPG / Videojuego — tabla desacoplada B2)
+    this.version(32).stores({
+      progresion_niveles:
+        "id, entidadTipo, entidadId, nivelActual, activo, actualizadoEn",
     });
 
     this.on("populate", async () => {

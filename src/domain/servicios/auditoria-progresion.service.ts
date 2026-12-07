@@ -5,6 +5,7 @@ import type { ObjetivoCuantificable } from "../entidades/objetivo-cuantificable.
 import type { ProyectoPersonal } from "../entidades/proyecto-personal.entity";
 import type { Entregable } from "../entidades/entregable.entity";
 import { rangoDelMes } from "../entidades/diagnostico-planificacion.entity";
+import { calcularCumplimientoSemanalPonderado } from "../entidades/progresion-niveles.entity";
 
 export interface ResumenSemanaHistorica {
   semanaInicio: string; // YYYY-MM-DD (lunes)
@@ -54,11 +55,10 @@ export function auditarProgresionSemanal(params: {
         a.tipo !== "backlog"
     );
 
-    const total = actsSemana.length;
-    const completadas = actsSemana.filter(
-      (a) => a.estado === "completada"
-    ).length;
-    const porcentaje = total > 0 ? Math.round((completadas / total) * 100) : 0;
+    const resumenPonderado = calcularCumplimientoSemanalPonderado(actsSemana);
+    const total = resumenPonderado.totalActividades;
+    const completadas = resumenPonderado.completadas100;
+    const porcentaje = resumenPonderado.porcentajePonderado;
     const cumplio80 = total > 0 && porcentaje >= 80;
 
     semanas.push({

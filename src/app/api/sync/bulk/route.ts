@@ -67,6 +67,7 @@ const tableMapper: Record<string, any> = {
   procedimiento: schema.procedimiento,
   ejecucion_procedimiento: schema.ejecucionProcedimiento,
   recurso_oficina: schema.recursoOficina,
+  progresion_niveles: schema.progresionNiveles,
 };
 
 const DATE_FIELDS = [

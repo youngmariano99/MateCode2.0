@@ -12,6 +12,7 @@ import { CrearPlantilla } from "../../../../presentation/components/personal/ent
 import { PanelPausasActivas } from "../../../../presentation/components/personal/entrenamiento/panel-pausas-activas";
 import { PanelEstadisticas } from "../../../../presentation/components/personal/entrenamiento/panel-estadisticas";
 import { PanelResumenSemanal } from "../../../../presentation/components/personal/entrenamiento/panel-resumen-semanal";
+import { PanelNivelesEntrenamiento } from "../../../../presentation/components/personal/entrenamiento/panel-niveles-entrenamiento";
 import { PanelEquipamiento } from "../../../../presentation/components/personal/entrenamiento/panel-equipamiento";
 
 type Estacion = "hoy" | "rutinas" | "progreso" | "equipo";
@@ -81,6 +82,7 @@ export default function EntrenamientoPage() {
 
         {estacion === "hoy" && (
           <div className="flex flex-col gap-4">
+            <PanelNivelesEntrenamiento />
             <PanelBloques onIrARutinas={() => setEstacion("rutinas")} />
             <CalendarioEntrenamiento />
             <EjecucionSesion onIrARutinas={() => setEstacion("rutinas")} />

@@ -27,6 +27,11 @@ const ETIQUETA_ACCION: Record<AccionHistorial, string> = {
   mover_rutina: "Rutina movida",
   editar_progresion: "Progresión editada",
   reestructurar: "Bloque reestructurado",
+  subir_nivel: "Subió de nivel",
+  mantener_nivel: "Mantuvo nivel",
+  bajar_nivel: "Bajó de nivel",
+  activar_descarga: "Descarga activada",
+  cambiar_nivel: "Nivel cambiado",
 };
 
 const COLOR_ACCION: Record<AccionHistorial, string> = {
@@ -45,6 +50,11 @@ const COLOR_ACCION: Record<AccionHistorial, string> = {
   mover_rutina: "text-sky-400",
   editar_progresion: "text-violet-400",
   reestructurar: "text-violet-400",
+  subir_nivel: "text-emerald-400",
+  mantener_nivel: "text-sky-400",
+  bajar_nivel: "text-amber-400",
+  activar_descarga: "text-sky-300",
+  cambiar_nivel: "text-violet-400",
 };
 
 function formatearFecha(ts: number): string {

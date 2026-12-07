@@ -65,6 +65,8 @@ const tableMapper: Record<string, any> = {
   configuracion_oficina: schema.configuracionOficina,
   procedimiento: schema.procedimiento,
   ejecucion_procedimiento: schema.ejecucionProcedimiento,
+  recurso_oficina: schema.recursoOficina,
+  progresion_niveles: schema.progresionNiveles,
 };
 
 export async function POST(

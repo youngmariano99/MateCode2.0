@@ -123,6 +123,7 @@ export const SyncService = {
     const habitoDefinicion = await db.habito_definicion.toArray();
     const habitoRegistro = await db.habito_registro.toArray();
     const recursoOficina = await db.recurso_oficina.toArray();
+    const progresionNiveles = await db.progresion_niveles.toArray();
 
     if (onProgress) onProgress("Subiendo respaldo a la nube...");
 
@@ -157,6 +158,7 @@ export const SyncService = {
       habito_definicion: habitoDefinicion,
       habito_registro: habitoRegistro,
       recurso_oficina: recursoOficina,
+      progresion_niveles: progresionNiveles,
     };
 
     let count = 0;

@@ -96,7 +96,12 @@ export class GestionarRegistroActividadUseCase {
   public async registrarComoPlanificado(
     plantillaId: string,
     diaTarea: string,
-    bloqueId?: string
+    bloqueId?: string,
+    opcionesNivel?: {
+      nivelRutinaUsado?: number;
+      nivelRutinaPlanificado?: number;
+      resultadosOverride?: ResultadoEjercicio[];
+    }
   ): Promise<Resultado<string>> {
     const plantilla = await db.plantilla_rutina.get(plantillaId);
     if (!plantilla) {
@@ -109,17 +114,22 @@ export class GestionarRegistroActividadUseCase {
       diaTarea,
       bloqueId
     );
-    const resultados = plan
+    const planOriginal = plan
       ? resultadosDePlan(plan)
       : resultadosDesdePlantilla(plantilla);
+    const resultados = opcionesNivel?.resultadosOverride ?? planOriginal;
     return this.guardar({
       plantillaId,
       bloqueId: bloque?.id ?? bloqueId,
       diaTarea,
-      comoPlanificado: true,
+      comoPlanificado:
+        opcionesNivel?.nivelRutinaUsado === undefined ||
+        opcionesNivel.nivelRutinaUsado === opcionesNivel.nivelRutinaPlanificado,
       resultados,
-      planificado: plan ? resultados : undefined,
+      planificado: planOriginal,
       pasoBloque: plan?.paso,
+      nivelRutinaUsado: opcionesNivel?.nivelRutinaUsado,
+      nivelRutinaPlanificado: opcionesNivel?.nivelRutinaPlanificado,
     });
   }
 

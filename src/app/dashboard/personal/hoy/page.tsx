@@ -30,6 +30,7 @@ import { WizardPlanificacionPersonal } from "../../../../presentation/components
 import { SemaforoHorizontes } from "../../../../presentation/components/personal/semaforo-horizontes";
 import { ModalPlanificarSemana } from "../../../../presentation/components/personal/modal-planificar-semana";
 import { ModalPlanificarMes } from "../../../../presentation/components/personal/modal-planificar-mes";
+import { PanelNivelesSemanal } from "../../../../presentation/components/personal/panel-niveles-semanal";
 import { GestionarObjetivosUseCase } from "../../../../application/use-cases/personal/gestionar-objetivos.use-case";
 import { MaterializarActividadesDelDiaUseCase } from "../../../../application/use-cases/personal/materializar-actividades-del-dia.use-case";
 import { EliminarNodoPersonalUseCase } from "../../../../application/use-cases/personal/eliminar-nodo-personal.use-case";
@@ -187,6 +188,8 @@ export default function PersonalHoyPage() {
                 ⚡ Planificar Próxima Semana (7 Días)
               </Button>
             </div>
+
+            <PanelNivelesSemanal />
 
             <GuiaProcedimientoPlanificacion
               horizonte="semana"
