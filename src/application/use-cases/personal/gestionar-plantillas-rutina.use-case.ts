@@ -6,6 +6,7 @@ import {
   ErrorNoEncontrado,
 } from "../../../domain/errores/error-base";
 import {
+  categoriaEfectivaRutina,
   crearPlantillaRutinaSchema,
   ajustarPlantillaRutinaSchema,
   type CrearPlantillaRutinaInput,
@@ -35,6 +36,10 @@ export class GestionarPlantillasRutinaUseCase {
     const registro: PlantillaRutina = {
       id,
       nombre: parsed.data.nombre.trim(),
+      categoria: categoriaEfectivaRutina({
+        categoria: parsed.data.categoria,
+        formato: parsed.data.formato,
+      }),
       formato: parsed.data.formato,
       tipoEstructura: parsed.data.tipoEstructura,
       // La forma exacta depende de tipoEstructura (series vs tiempo); el
@@ -83,6 +88,8 @@ export class GestionarPlantillasRutinaUseCase {
     }
     const actualizadoEn = Date.now();
     const cambios: Partial<PlantillaRutina> = { actualizadoEn };
+    if (parsed.data.categoria !== undefined)
+      cambios.categoria = parsed.data.categoria;
     if (parsed.data.formato !== undefined)
       cambios.formato = parsed.data.formato;
     if (parsed.data.tipoEstructura !== undefined)

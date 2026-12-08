@@ -186,4 +186,54 @@ export class GestionarRegistroActividadUseCase {
       );
     }
   }
+
+  /** Cambia el día de una sesión ya registrada (ej. se marcó el lunes pero se hizo el martes). */
+  public async cambiarFechaRegistro(
+    id: string,
+    nuevoDiaTarea: string
+  ): Promise<Resultado<void>> {
+    const reg = await db.registro_actividad.get(id);
+    if (!reg) {
+      return Resultado.falla(
+        new ErrorNoEncontrado("No se encontró el registro de sesión.")
+      );
+    }
+    try {
+      await db.registro_actividad.update(id, { diaTarea: nuevoDiaTarea });
+      await QueueService.encolar("registro_actividad", "editar", id, {
+        id,
+        diaTarea: nuevoDiaTarea,
+      });
+      return Resultado.exito(undefined);
+    } catch (err) {
+      return Resultado.falla(
+        new ErrorDominio(
+          err instanceof Error
+            ? err.message
+            : "Error al cambiar la fecha de la sesión."
+        )
+      );
+    }
+  }
+
+  /** Deshace / elimina un registro puntual de sesión. */
+  public async eliminarRegistro(id: string): Promise<Resultado<void>> {
+    const reg = await db.registro_actividad.get(id);
+    if (!reg) {
+      return Resultado.falla(
+        new ErrorNoEncontrado("No se encontró el registro de sesión.")
+      );
+    }
+    try {
+      await db.registro_actividad.delete(id);
+      await QueueService.encolar("registro_actividad", "eliminar", id, {});
+      return Resultado.exito(undefined);
+    } catch (err) {
+      return Resultado.falla(
+        new ErrorDominio(
+          err instanceof Error ? err.message : "Error al eliminar el registro."
+        )
+      );
+    }
+  }
 }

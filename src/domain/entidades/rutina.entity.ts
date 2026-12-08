@@ -28,6 +28,43 @@ export const FORMATOS_RUTINA = [
 ] as const;
 export type FormatoRutina = (typeof FORMATOS_RUTINA)[number];
 
+export const CATEGORIAS_RUTINA = [
+  "fuerza",
+  "aerobico",
+  "pausa_activa",
+  "movilidad",
+] as const;
+export type CategoriaRutina = (typeof CATEGORIAS_RUTINA)[number];
+
+export const ETIQUETA_CATEGORIA_RUTINA: Record<CategoriaRutina, string> = {
+  fuerza: "Fuerza",
+  aerobico: "Aeróbico / Cardio",
+  pausa_activa: "Pausa Activa",
+  movilidad: "Movilidad",
+};
+
+/**
+ * Clasificación efectiva de una rutina: usa la categoría explícita si existe;
+ * si es una rutina creada antes de existir el campo, la infiere por formato.
+ */
+export function categoriaEfectivaRutina(
+  rutina: Pick<PlantillaRutina, "categoria" | "formato">
+): CategoriaRutina {
+  if (rutina.categoria) return rutina.categoria;
+  if (rutina.formato === "pausa_activa") return "pausa_activa";
+  if (
+    rutina.formato === "liss" ||
+    rutina.formato === "tabata" ||
+    rutina.formato === "emom" ||
+    rutina.formato === "amrap" ||
+    rutina.formato === "for_time" ||
+    rutina.formato === "circuito"
+  ) {
+    return "aerobico";
+  }
+  return "fuerza";
+}
+
 export const TIPOS_ESTRUCTURA = ["series", "tiempo"] as const;
 export type TipoEstructura = (typeof TIPOS_ESTRUCTURA)[number];
 
@@ -90,6 +127,8 @@ export interface ItemCalentamiento {
 export interface PlantillaRutina {
   id: string;
   nombre: string;
+  /** Categoría funcional para separar/filtrar rutinas (Fuerza, Aeróbico, Pausa Activa, Movilidad). */
+  categoria?: CategoriaRutina;
   formato: FormatoRutina;
   tipoEstructura: TipoEstructura;
   estructura: EstructuraSeries | EstructuraTiempo;
@@ -106,6 +145,7 @@ export interface PlantillaRutina {
 
 export const crearPlantillaRutinaSchema = z.object({
   nombre: z.string().trim().min(1, "Ponele un nombre a la rutina."),
+  categoria: z.enum(CATEGORIAS_RUTINA).optional(),
   formato: z.enum(FORMATOS_RUTINA),
   tipoEstructura: z.enum(TIPOS_ESTRUCTURA),
   estructura: z.record(z.string(), z.unknown()),
@@ -126,6 +166,7 @@ export type CrearPlantillaRutinaInput = z.input<
  */
 export const ajustarPlantillaRutinaSchema = z.object({
   id: z.string(),
+  categoria: z.enum(CATEGORIAS_RUTINA).optional(),
   formato: z.enum(FORMATOS_RUTINA).optional(),
   tipoEstructura: z.enum(TIPOS_ESTRUCTURA).optional(),
   estructura: z.record(z.string(), z.unknown()).optional(),

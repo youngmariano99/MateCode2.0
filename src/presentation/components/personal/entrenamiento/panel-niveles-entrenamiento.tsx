@@ -20,10 +20,18 @@ import {
   obtenerDiaTareaHoy,
   sumarDias,
 } from "../../../../domain/entidades/personal.entity";
-import type {
-  EstructuraSeries,
-  PlantillaRutina,
+import {
+  categoriaEfectivaRutina,
+  CATEGORIAS_RUTINA,
+  ETIQUETA_CATEGORIA_RUTINA,
+  type CategoriaRutina,
+  type EstructuraSeries,
+  type PlantillaRutina,
 } from "../../../../domain/entidades/rutina.entity";
+import {
+  COLOR_CATEGORIA_BADGE,
+  ModalDetalleRutina,
+} from "./modal-detalle-rutina";
 
 const nivUseCase = new GestionarProgresionNivelesUseCase();
 const SIN_EJERCICIOS: never[] = [];
@@ -93,6 +101,10 @@ export const PanelNivelesEntrenamiento: React.FC = () => {
     null
   );
   const [activando, setActivando] = useState<string | null>(null);
+  const [filtroTipoRutina, setFiltroTipoRutina] = useState<
+    CategoriaRutina | "todas"
+  >("todas");
+  const [rutinaDetalleId, setRutinaDetalleId] = useState<string | null>(null);
 
   const progBloque = bloqueActivo
     ? progresionesEntrenamiento.find(
@@ -317,11 +329,42 @@ export const PanelNivelesEntrenamiento: React.FC = () => {
         </div>
       )}
 
-      {/* 2. Niveles Individuales por Rutina */}
+      {/* 2. Niveles Individuales por Rutina (filtrables por tipo y clickeables) */}
       <div className="flex flex-col gap-2">
-        <span className="text-xs font-bold text-zinc-300">
-          Niveles por Rutina (cambiables también en vivo al entrenar)
-        </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-bold text-zinc-300">
+            Niveles por Rutina (tocá el nombre para ver ejercicios)
+          </span>
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setFiltroTipoRutina("todas")}
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                filtroTipoRutina === "todas"
+                  ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                  : "border-[#2A2A2E] text-zinc-400"
+              }`}
+            >
+              Todas
+            </button>
+            {CATEGORIAS_RUTINA.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() =>
+                  setFiltroTipoRutina(filtroTipoRutina === cat ? "todas" : cat)
+                }
+                className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                  filtroTipoRutina === cat
+                    ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                    : "border-[#2A2A2E] text-zinc-400"
+                }`}
+              >
+                {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
+              </button>
+            ))}
+          </div>
+        </div>
         {plantillas.length === 0 ? (
           <p className="text-xs text-zinc-500">
             Creá al menos una rutina en la pestaña &quot;Rutinas&quot; para
@@ -329,67 +372,88 @@ export const PanelNivelesEntrenamiento: React.FC = () => {
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {plantillas.map((p) => {
-              const prog = progPorRutinaId.get(p.id);
-              const niveles = prog ? ordenarNiveles(prog.niveles) : [];
-              return (
-                <div
-                  key={p.id}
-                  className="flex flex-col gap-2 rounded-xl border border-[#2A2A2E] bg-[#18181B] p-3 text-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-zinc-100">{p.nombre}</span>
-                    {prog ? (
-                      <Badge color={prog.nivelActual === 0 ? "sky" : "emerald"}>
-                        Actual: Nv. {prog.nivelActual}
-                      </Badge>
-                    ) : (
-                      <Badge color="zinc">Sin niveles</Badge>
-                    )}
-                  </div>
-
-                  {prog ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      {niveles.map((nv) => (
+            {plantillas
+              .filter(
+                (p) =>
+                  filtroTipoRutina === "todas" ||
+                  categoriaEfectivaRutina(p) === filtroTipoRutina
+              )
+              .map((p) => {
+                const prog = progPorRutinaId.get(p.id);
+                const niveles = prog ? ordenarNiveles(prog.niveles) : [];
+                const cat = categoriaEfectivaRutina(p);
+                return (
+                  <div
+                    key={p.id}
+                    className="flex flex-col gap-2 rounded-xl border border-[#2A2A2E] bg-[#18181B] p-3 text-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-1.5">
                         <button
-                          key={nv.nivel}
                           type="button"
-                          disabled={activando === prog.id}
-                          onClick={() =>
-                            void cambiarNivelRutinaRapido(prog, nv.nivel)
-                          }
-                          className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
-                            prog.nivelActual === nv.nivel
-                              ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
-                              : "border-[#2A2A2E] bg-[#141417] text-zinc-400 hover:text-zinc-200"
-                          }`}
+                          onClick={() => setRutinaDetalleId(p.id)}
+                          className="truncate font-bold text-zinc-100 hover:text-emerald-400"
+                          title="Clic para ver ejercicios y repeticiones"
                         >
-                          {nv.esDescarga || nv.nivel === 0 ? "🔋 " : ""}
-                          Nv. {nv.nivel}
+                          {p.nombre}
                         </button>
-                      ))}
+                        <Badge color={COLOR_CATEGORIA_BADGE[cat]}>
+                          {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
+                        </Badge>
+                      </div>
+                      {prog ? (
+                        <Badge
+                          color={prog.nivelActual === 0 ? "sky" : "emerald"}
+                        >
+                          Actual: Nv. {prog.nivelActual}
+                        </Badge>
+                      ) : (
+                        <Badge color="zinc">Sin niveles</Badge>
+                      )}
+                    </div>
+
+                    {prog ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        {niveles.map((nv) => (
+                          <button
+                            key={nv.nivel}
+                            type="button"
+                            disabled={activando === prog.id}
+                            onClick={() =>
+                              void cambiarNivelRutinaRapido(prog, nv.nivel)
+                            }
+                            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                              prog.nivelActual === nv.nivel
+                                ? "border-emerald-500 bg-emerald-500/20 text-emerald-300"
+                                : "border-[#2A2A2E] bg-[#141417] text-zinc-400 hover:text-zinc-200"
+                            }`}
+                          >
+                            {nv.esDescarga || nv.nivel === 0 ? "🔋 " : ""}
+                            Nv. {nv.nivel}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditandoRutina({ plantilla: p, existente: prog })
+                          }
+                          className="ml-auto text-[11px] font-semibold text-sky-400 hover:text-sky-300"
+                        >
+                          Editar
+                        </button>
+                      </div>
+                    ) : (
                       <button
                         type="button"
-                        onClick={() =>
-                          setEditandoRutina({ plantilla: p, existente: prog })
-                        }
-                        className="ml-auto text-[11px] font-semibold text-sky-400 hover:text-sky-300"
+                        onClick={() => setEditandoRutina({ plantilla: p })}
+                        className="self-start rounded-lg border border-dashed border-zinc-700 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 hover:border-emerald-500/50"
                       >
-                        Editar
+                        + Armar niveles (Nv. 0, 1, 2, 3...)
                       </button>
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setEditandoRutina({ plantilla: p })}
-                      className="self-start rounded-lg border border-dashed border-zinc-700 px-2.5 py-1 text-[11px] font-semibold text-emerald-400 hover:border-emerald-500/50"
-                    >
-                      + Armar niveles (Nv. 0, 1, 2, 3...)
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+                    )}
+                  </div>
+                );
+              })}
           </div>
         )}
       </div>
@@ -418,6 +482,12 @@ export const PanelNivelesEntrenamiento: React.FC = () => {
           ejerciciosBaseRutina={ejerciciosBaseDe(editandoRutina.plantilla)}
         />
       )}
+
+      <ModalDetalleRutina
+        plantillaId={rutinaDetalleId}
+        onCerrar={() => setRutinaDetalleId(null)}
+        bloqueId={bloqueActivo?.id}
+      />
     </div>
   );
 };

@@ -18,6 +18,7 @@ import {
 import { resumenBloqueCompleto } from "./resumen-import-entrenamiento";
 import { armarUltimoPlanBloqueActivo } from "../../../../application/servicios/armar-contexto-entrenamiento.service";
 import { ConfirmarEliminarBloqueModal } from "./confirmar-eliminar-bloque-modal";
+import { ModalDetalleRutina } from "./modal-detalle-rutina";
 import {
   EJES_PROGRESION,
   type EjeProgresion,
@@ -133,6 +134,7 @@ export const PanelBloques: React.FC<PanelBloquesProps> = ({ onIrARutinas }) => {
   const [diasAVincular, setDiasAVincular] = useState<number[]>([1, 2, 3, 4, 5]);
   const [bloqueAEliminar, setBloqueAEliminar] =
     useState<BloqueEntrenamiento | null>(null);
+  const [rutinaDetalleId, setRutinaDetalleId] = useState<string | null>(null);
 
   const bloques =
     useLiveQuery(() =>
@@ -397,12 +399,17 @@ export const PanelBloques: React.FC<PanelBloquesProps> = ({ onIrARutinas }) => {
                   key={r.plantillaId}
                   className="flex items-center justify-between gap-2 rounded-lg border border-[#2A2A2E] px-2 py-1"
                 >
-                  <span className="text-xs text-zinc-300">
+                  <button
+                    type="button"
+                    onClick={() => setRutinaDetalleId(r.plantillaId)}
+                    className="text-left text-xs text-zinc-200 hover:text-emerald-400"
+                    title="Clic para ver ejercicios y detalles"
+                  >
                     {nombrePorIdRutina.get(r.plantillaId) || r.plantillaId}{" "}
                     <span className="text-zinc-500">
                       · {textoDias(r.diasSemana)}
                     </span>
-                  </span>
+                  </button>
                   <button
                     onClick={() => void quitarRutina(r.plantillaId)}
                     className="text-zinc-600 hover:text-red-400"
@@ -557,6 +564,11 @@ export const PanelBloques: React.FC<PanelBloquesProps> = ({ onIrARutinas }) => {
           onEliminado={() => setBloqueAEliminar(null)}
         />
       )}
+      <ModalDetalleRutina
+        plantillaId={rutinaDetalleId}
+        onCerrar={() => setRutinaDetalleId(null)}
+        bloqueId={activo?.id}
+      />
     </div>
   );
 };

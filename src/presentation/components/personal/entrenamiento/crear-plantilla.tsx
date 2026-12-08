@@ -13,8 +13,12 @@ import { ImportarBloqueEntrenamientoUseCase } from "../../../../application/use-
 import { generarPromptRutina } from "../../../../domain/prompts/generar-prompt-entrenamiento";
 import { resumenRutinasStandalone } from "./resumen-import-entrenamiento";
 import {
+  categoriaEfectivaRutina,
+  CATEGORIAS_RUTINA,
+  ETIQUETA_CATEGORIA_RUTINA,
   FORMATOS_RUTINA,
   tipoEstructuraDeFormato,
+  type CategoriaRutina,
   type FormatoRutina,
   type PlantillaRutina,
 } from "../../../../domain/entidades/rutina.entity";
@@ -123,6 +127,7 @@ export const CrearPlantilla: React.FC = () => {
 
   const [nombre, setNombre] = useState("");
   const [calentamiento, setCalentamiento] = useState("");
+  const [categoria, setCategoria] = useState<CategoriaRutina>("fuerza");
   const [formato, setFormato] = useState<FormatoRutina>("tradicional");
   const tipoEstructura = tipoEstructuraDeFormato(formato);
 
@@ -195,6 +200,7 @@ export const CrearPlantilla: React.FC = () => {
           };
     const res = await useCase.crearPlantilla({
       nombre,
+      categoria,
       formato,
       tipoEstructura,
       estructura,
@@ -309,15 +315,30 @@ export const CrearPlantilla: React.FC = () => {
         placeholder="Entrada en calor (opcional, ej. 5 min de cinta + movilidad)"
         className="rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] px-2 py-1.5 text-sm text-zinc-200 outline-none focus:border-emerald-500/40"
       />
-      <Select
-        label="Formato"
-        value={formato}
-        onChange={(v) => setFormato(v as FormatoRutina)}
-        options={FORMATOS_RUTINA.map((f) => ({
-          value: f,
-          label: ETIQUETA_FORMATO[f],
-        }))}
-      />
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <Select
+          label="Tipo de rutina"
+          value={categoria}
+          onChange={(v) => setCategoria(v as CategoriaRutina)}
+          options={CATEGORIAS_RUTINA.map((c) => ({
+            value: c,
+            label: ETIQUETA_CATEGORIA_RUTINA[c],
+          }))}
+        />
+        <Select
+          label="Formato"
+          value={formato}
+          onChange={(v) => {
+            const f = v as FormatoRutina;
+            setFormato(f);
+            setCategoria(categoriaEfectivaRutina({ formato: f }));
+          }}
+          options={FORMATOS_RUTINA.map((f) => ({
+            value: f,
+            label: ETIQUETA_FORMATO[f],
+          }))}
+        />
+      </div>
 
       {tipoEstructura === "series" ? (
         <div className="flex flex-col gap-2 border-t border-[#2A2A2E] pt-3">

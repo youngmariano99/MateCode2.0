@@ -1018,6 +1018,7 @@ export const catalogoEjercicio = pgTable("catalogo_ejercicio", {
 export const plantillaRutina = pgTable("plantilla_rutina", {
   id: varchar("id", { length: 255 }).primaryKey(),
   nombre: varchar("nombre", { length: 255 }).notNull(),
+  categoria: varchar("categoria", { length: 30 }), // fuerza | aerobico | pausa_activa | movilidad
   formato: varchar("formato", { length: 30 }).notNull(),
   tipoEstructura: varchar("tipo_estructura", { length: 20 }).notNull(),
   estructura: jsonb("estructura").notNull(),

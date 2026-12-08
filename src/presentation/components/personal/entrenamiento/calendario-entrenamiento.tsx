@@ -1,41 +1,83 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../../../../offline/dexie/db";
 import { Icono } from "../../icons";
 import { Button } from "../../button";
+import { Badge } from "../../badge";
 import { useToast } from "../../../hooks/useToast";
 import { GestionarRegistroActividadUseCase } from "../../../../application/use-cases/personal/gestionar-registro-actividad.use-case";
+import { GestionarProgresionBloqueUseCase } from "../../../../application/use-cases/personal/gestionar-progresion-bloque.use-case";
 import { obtenerDiaTareaHoy } from "../../../../domain/entidades/personal.entity";
 import { rutinasDelDia } from "../../../../domain/entidades/progresion-entrenamiento.entity";
-import { GestionarProgresionBloqueUseCase } from "../../../../application/use-cases/personal/gestionar-progresion-bloque.use-case";
+import {
+  categoriaEfectivaRutina,
+  CATEGORIAS_RUTINA,
+  ETIQUETA_CATEGORIA_RUTINA,
+  type CategoriaRutina,
+  type PlantillaRutina,
+} from "../../../../domain/entidades/rutina.entity";
+import type { RegistroActividad } from "../../../../domain/entidades/registro-actividad.entity";
 import {
   lunesDeLaSemana,
   sumarDias,
   NOMBRES_DIA,
   formatoDiaCorto,
 } from "../calendario-utils";
+import {
+  COLOR_CATEGORIA_BADGE,
+  ModalDetalleRutina,
+} from "./modal-detalle-rutina";
 
 const registroUseCase = new GestionarRegistroActividadUseCase();
 const progresionUseCase = new GestionarProgresionBloqueUseCase();
-const SIN_ITEMS: never[] = [];
+const SIN_RUTINAS: PlantillaRutina[] = [];
+const SIN_REGISTROS: RegistroActividad[] = [];
+
+const BORDE_POR_CATEGORIA: Record<CategoriaRutina, string> = {
+  fuerza: "border-emerald-500/60",
+  aerobico: "border-sky-500/60",
+  pausa_activa: "border-violet-500/60",
+  movilidad: "border-amber-500/60",
+};
 
 /**
- * Calendario semanal de Entrenamiento — por cada día, qué Rutinas tocan
- * (según `rutinasProgramadas` del Bloque activo, vía `aplicaHoyRutina`) y si
- * ya hay un `RegistroActividad` para ese día/rutina (hecha) o no. Registrar
- * desde acá usa "como planificado" — para editar con excepción, se sigue
- * usando el flujo de EjecucionSesion.
+ * Calendario semanal flexible de Entrenamiento:
+ * - Cada día muestra la rutina recomendada (con tipo/color) — clic en el nombre
+ *   abre ModalDetalleRutina con todos los ejercicios, reps, kg y niveles.
+ * - En cualquier día (tenga o no recomendada) podés elegir y registrar CUALQUIER
+ *   rutina que hayas decidido hacer ese día.
+ * - Si un día pasado de esta semana quedó sin hacer (ej. hoy es martes y quedó
+ *   pendiente la del lunes), aparece un atajo en 1 clic para moverla a cualquier
+ *   día restante de esta semana sin tocar las semanas siguientes.
+ * - También permite mover la fecha o deshacer una sesión ya registrada.
  */
 export const CalendarioEntrenamiento: React.FC = () => {
   const { mostrarToast } = useToast();
   const hoy = obtenerDiaTareaHoy();
   const [ancla, setAncla] = useState(lunesDeLaSemana(hoy));
-  const [registrando, setRegistrando] = useState<string | null>(null);
-  const [moviendo, setMoviendo] = useState<string | null>(null);
+  const [filtroCategoria, setFiltroCategoria] = useState<
+    CategoriaRutina | "todas"
+  >("todas");
 
-  const diasSemana = Array.from({ length: 7 }, (_, i) => sumarDias(ancla, i));
+  const [registrando, setRegistrando] = useState<string | null>(null);
+  const [moviendoClave, setMoviendoClave] = useState<string | null>(null);
+  const [eligiendoDia, setEligiendoDia] = useState<string | null>(null);
+  const [rutinaElegidaLibre, setRutinaElegidaLibre] = useState<string>("");
+  const [cambiandoFechaRegId, setCambiandoFechaRegId] = useState<string | null>(
+    null
+  );
+  const [detalleModal, setDetalleModal] = useState<{
+    plantillaId: string;
+    dia: string;
+    yaHecha: boolean;
+  } | null>(null);
+
+  const diasSemana = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => sumarDias(ancla, i)),
+    [ancla]
+  );
   const fin = diasSemana[6];
 
   const bloqueActivo = useLiveQuery(
@@ -49,8 +91,15 @@ export const CalendarioEntrenamiento: React.FC = () => {
   );
 
   const plantillas =
-    useLiveQuery(() => db.plantilla_rutina.toArray(), []) || SIN_ITEMS;
-  const nombrePorId = new Map(plantillas.map((p) => [p.id, p.nombre]));
+    useLiveQuery(
+      () => db.plantilla_rutina.filter((p) => !p.eliminado).toArray(),
+      []
+    ) ?? SIN_RUTINAS;
+
+  const plantillaPorId = useMemo(
+    () => new Map(plantillas.map((p) => [p.id, p])),
+    [plantillas]
+  );
 
   const registros =
     useLiveQuery(
@@ -60,7 +109,43 @@ export const CalendarioEntrenamiento: React.FC = () => {
           .between(ancla, fin, true, true)
           .toArray(),
       [ancla, fin]
-    ) || SIN_ITEMS;
+    ) ?? SIN_REGISTROS;
+
+  // Detectar rutinas recomendadas en días pasados de ESTA semana que no se hicieron
+  const pendientesPasadas = useMemo(() => {
+    if (!bloqueActivo) return [];
+    const lista: { dia: string; plantillaId: string; nombre: string }[] = [];
+    for (const dia of diasSemana) {
+      if (dia >= hoy) continue;
+      const ruts = rutinasDelDia(bloqueActivo, dia);
+      for (const r of ruts) {
+        const hecha = registros.some(
+          (reg) => reg.plantillaId === r.plantillaId && reg.diaTarea === dia
+        );
+        if (!hecha) {
+          lista.push({
+            dia,
+            plantillaId: r.plantillaId,
+            nombre: plantillaPorId.get(r.plantillaId)?.nombre ?? r.plantillaId,
+          });
+        }
+      }
+    }
+    return lista;
+  }, [bloqueActivo, diasSemana, hoy, registros, plantillaPorId]);
+
+  const diasRestantesSemana = useMemo(
+    () => diasSemana.filter((d) => d >= hoy),
+    [diasSemana, hoy]
+  );
+
+  const etiquetaDiaCorto = (diaISO: string) => {
+    const nom = NOMBRES_DIA[new Date(`${diaISO}T00:00:00Z`).getUTCDay()].slice(
+      0,
+      3
+    );
+    return diaISO === hoy ? `Hoy (${nom})` : nom;
+  };
 
   const marcarHecha = async (plantillaId: string, dia: string) => {
     const clave = `${plantillaId}_${dia}`;
@@ -75,31 +160,87 @@ export const CalendarioEntrenamiento: React.FC = () => {
     else mostrarToast("Sesión registrada.", "exito");
   };
 
+  const registrarLibreEnDia = async (dia: string) => {
+    if (!rutinaElegidaLibre) return;
+    setRegistrando(`libre_${dia}`);
+    const res = await registroUseCase.registrarComoPlanificado(
+      rutinaElegidaLibre,
+      dia,
+      bloqueActivo?.id
+    );
+    setRegistrando(null);
+    if (!res.ok) {
+      mostrarToast(res.error!.mensaje, "error");
+      return;
+    }
+    mostrarToast(
+      `Registraste "${plantillaPorId.get(rutinaElegidaLibre)?.nombre ?? "rutina"}" el ${formatoDiaCorto(dia)}.`,
+      "exito"
+    );
+    setEligiendoDia(null);
+    setRutinaElegidaLibre("");
+  };
+
   const mover = async (plantillaId: string, dia: string, aDia: string) => {
-    if (!bloqueActivo || !aDia) return;
+    if (!bloqueActivo || !aDia || aDia === dia) return;
     const res = await progresionUseCase.moverRutina(
       bloqueActivo.id,
       plantillaId,
       dia,
       aDia
     );
-    setMoviendo(null);
+    setMoviendoClave(null);
     if (!res.ok) mostrarToast(res.error!.mensaje, "error");
-    else mostrarToast(`Rutina movida al ${aDia}.`, "exito");
+    else
+      mostrarToast(
+        `Rutina reprogramada del ${formatoDiaCorto(dia)} al ${formatoDiaCorto(aDia)} (solo por esta semana).`,
+        "exito"
+      );
   };
 
-  if (!bloqueActivo) {
-    return (
-      <div className="rounded-2xl border border-dashed border-[#2A2A2E] p-4 text-center text-sm text-zinc-600">
-        No hay un bloque activo con rutinas programadas todavía.
-      </div>
-    );
-  }
+  const moverYMarcarHoy = async (
+    plantillaId: string,
+    diaOriginal: string,
+    diaDestino: string
+  ) => {
+    if (bloqueActivo && diaOriginal !== diaDestino) {
+      await progresionUseCase.moverRutina(
+        bloqueActivo.id,
+        plantillaId,
+        diaOriginal,
+        diaDestino
+      );
+    }
+    await marcarHecha(plantillaId, diaDestino);
+  };
+
+  const cambiarFechaRegistro = async (regId: string, nuevoDia: string) => {
+    if (!nuevoDia) return;
+    const res = await registroUseCase.cambiarFechaRegistro(regId, nuevoDia);
+    setCambiandoFechaRegId(null);
+    if (res.ok)
+      mostrarToast(`Fecha corregida al ${formatoDiaCorto(nuevoDia)}.`, "exito");
+    else mostrarToast(res.error?.mensaje ?? "No se pudo cambiar.", "error");
+  };
+
+  const deshacerRegistro = async (regId: string) => {
+    const res = await registroUseCase.eliminarRegistro(regId);
+    if (res.ok) mostrarToast("Registro deshecho.", "info");
+    else mostrarToast(res.error?.mensaje ?? "No se pudo deshacer.", "error");
+  };
+
+  const pasaFiltro = (plantillaId: string): boolean => {
+    if (filtroCategoria === "todas") return true;
+    const p = plantillaPorId.get(plantillaId);
+    if (!p) return true;
+    return categoriaEfectivaRutina(p) === filtroCategoria;
+  };
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[#2A2A2E] bg-[#141417] p-4">
+      {/* Cabecera: navegación semanal + filtro por tipo */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           <button
             onClick={() => setAncla(sumarDias(ancla, -7))}
             className="rounded-lg border border-[#2A2A2E] p-1.5 text-zinc-500 hover:text-zinc-300"
@@ -108,9 +249,9 @@ export const CalendarioEntrenamiento: React.FC = () => {
           </button>
           <button
             onClick={() => setAncla(lunesDeLaSemana(hoy))}
-            className="rounded-lg border border-[#2A2A2E] px-2 py-1.5 text-[10px] font-bold text-zinc-500 uppercase hover:text-zinc-300"
+            className="rounded-lg border border-[#2A2A2E] px-2.5 py-1.5 text-[10px] font-bold text-zinc-400 uppercase hover:text-zinc-200"
           >
-            Hoy
+            Esta semana
           </button>
           <button
             onClick={() => setAncla(sumarDias(ancla, 7))}
@@ -118,107 +259,449 @@ export const CalendarioEntrenamiento: React.FC = () => {
           >
             <Icono.ChevronRight className="h-4 w-4" />
           </button>
+          <span className="ml-2 text-xs font-semibold text-zinc-400">
+            {formatoDiaCorto(ancla)} — {formatoDiaCorto(fin)}
+          </span>
         </div>
-        <span className="text-xs text-zinc-500">
-          {formatoDiaCorto(ancla)} — {formatoDiaCorto(fin)}
-        </span>
+
+        {/* Filtro rápido por tipo de rutina */}
+        <div className="flex flex-wrap gap-1">
+          <button
+            type="button"
+            onClick={() => setFiltroCategoria("todas")}
+            className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+              filtroCategoria === "todas"
+                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                : "border-[#2A2A2E] text-zinc-400"
+            }`}
+          >
+            Todas
+          </button>
+          {CATEGORIAS_RUTINA.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() =>
+                setFiltroCategoria(filtroCategoria === cat ? "todas" : cat)
+              }
+              className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${
+                filtroCategoria === cat
+                  ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                  : "border-[#2A2A2E] text-zinc-400"
+              }`}
+            >
+              {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* Banner de sesiones de días pasados sin hacer (ej. planificaste Lunes y ya es Martes) */}
+      {pendientesPasadas.length > 0 && diasRestantesSemana.length > 0 && (
+        <div className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
+          <span className="font-bold text-amber-300">
+            📅 Tenés {pendientesPasadas.length} sesión(es) pendiente(s) de días
+            que ya pasaron esta semana — movela a otro día solo por esta semana:
+          </span>
+          <div className="flex flex-col gap-1.5">
+            {pendientesPasadas.map((item) => (
+              <div
+                key={`${item.plantillaId}_${item.dia}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#0D0D0F]/80 px-2.5 py-1.5"
+              >
+                <span className="text-zinc-200">
+                  <strong>{item.nombre}</strong>{" "}
+                  <span className="text-zinc-400">
+                    (era el {etiquetaDiaCorto(item.dia)}{" "}
+                    {formatoDiaCorto(item.dia)})
+                  </span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="text-[10px] text-zinc-500">Pasar a:</span>
+                  {diasRestantesSemana.map((dest) => (
+                    <button
+                      key={dest}
+                      type="button"
+                      onClick={() =>
+                        void mover(item.plantillaId, item.dia, dest)
+                      }
+                      className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-200 hover:bg-amber-500/30"
+                    >
+                      {etiquetaDiaCorto(dest)}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void moverYMarcarHoy(item.plantillaId, item.dia, hoy)
+                    }
+                    className="rounded-md bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-zinc-950 hover:bg-emerald-400"
+                  >
+                    ✓ La hice hoy
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Grilla de los 7 días de la semana */}
       <div className="grid grid-cols-1 gap-2 overflow-x-auto sm:grid-cols-7">
         {diasSemana.map((dia) => {
           const esHoy = dia === hoy;
-          // El Bloque solo aplica dentro de su propia ventana — un día antes
-          // de diaInicio (o después de diaFin) nunca muestra sus rutinas,
-          // aunque el patrón semanal (diasSemana) matchee ese día de la
-          // semana. Las rutinas movidas de un día a otro se respetan.
-          const rutinasDeEsteDia = rutinasDelDia(bloqueActivo, dia);
+          const esPasado = dia < hoy;
+          const recomendadas = (
+            bloqueActivo ? rutinasDelDia(bloqueActivo, dia) : []
+          ).filter((r) => pasaFiltro(r.plantillaId));
+          const registrosDelDia = registros
+            .filter((reg) => reg.diaTarea === dia)
+            .filter((reg) => pasaFiltro(reg.plantillaId));
+
+          // Registros que se hicieron este día pero NO eran la recomendada del día
+          const recomendadasIds = new Set(
+            recomendadas.map((r) => r.plantillaId)
+          );
+          const registrosExtra = registrosDelDia.filter(
+            (reg) => !recomendadasIds.has(reg.plantillaId)
+          );
+
           return (
             <div
               key={dia}
-              className={`flex min-w-[140px] flex-col gap-2 rounded-xl border p-2 ${
+              className={`flex min-w-[155px] flex-col justify-between gap-2 rounded-xl border p-2.5 ${
                 esHoy
-                  ? "border-emerald-500/30 bg-emerald-500/5"
+                  ? "border-emerald-500/40 bg-emerald-500/5"
                   : "border-[#2A2A2E] bg-[#18181B]"
               }`}
             >
-              <div className="flex items-baseline justify-between">
-                <span
-                  className={`text-[10px] font-bold uppercase ${esHoy ? "text-emerald-400" : "text-zinc-500"}`}
-                >
-                  {NOMBRES_DIA[new Date(`${dia}T00:00:00Z`).getUTCDay()].slice(
-                    0,
-                    3
-                  )}
-                </span>
-                <span className="text-[10px] text-zinc-600">
-                  {formatoDiaCorto(dia)}
-                </span>
-              </div>
-              {rutinasDeEsteDia.length === 0 && (
-                <span className="text-[10px] text-zinc-700">
-                  Sin rutina planificada
-                </span>
-              )}
-              {rutinasDeEsteDia.map((r) => {
-                const hecha = registros.some(
-                  (reg) =>
-                    reg.plantillaId === r.plantillaId && reg.diaTarea === dia
-                );
-                const clave = `${r.plantillaId}_${dia}`;
-                return (
-                  <div
-                    key={r.plantillaId}
-                    className={`flex flex-col gap-1.5 rounded-lg border-l-2 bg-[#0D0D0F] p-2 ${
-                      hecha
-                        ? "border-emerald-500/60 opacity-60"
-                        : "border-zinc-600"
+              <div className="flex flex-col gap-2">
+                {/* Encabezado del día */}
+                <div className="flex items-baseline justify-between border-b border-zinc-800/70 pb-1">
+                  <span
+                    className={`text-[10px] font-bold uppercase ${
+                      esHoy ? "text-emerald-400" : "text-zinc-400"
                     }`}
                   >
-                    <span
-                      className={`text-xs text-zinc-200 ${hecha ? "line-through" : ""}`}
+                    {NOMBRES_DIA[
+                      new Date(`${dia}T00:00:00Z`).getUTCDay()
+                    ].slice(0, 3)}
+                    {esHoy ? " · Hoy" : ""}
+                  </span>
+                  <span className="text-[10px] text-zinc-500">
+                    {formatoDiaCorto(dia)}
+                  </span>
+                </div>
+
+                {/* Rutinas recomendadas para este día */}
+                {recomendadas.map((r) => {
+                  const plantilla = plantillaPorId.get(r.plantillaId);
+                  const cat = plantilla
+                    ? categoriaEfectivaRutina(plantilla)
+                    : "fuerza";
+                  const regHecho = registrosDelDia.find(
+                    (reg) => reg.plantillaId === r.plantillaId
+                  );
+                  const hecha = Boolean(regHecho);
+                  const clave = `${r.plantillaId}_${dia}`;
+
+                  return (
+                    <div
+                      key={r.plantillaId}
+                      className={`flex flex-col gap-1.5 rounded-lg border-l-2 bg-[#0D0D0F] p-2 ${
+                        hecha
+                          ? "border-emerald-500/70 opacity-75"
+                          : BORDE_POR_CATEGORIA[cat]
+                      }`}
                     >
-                      {nombrePorId.get(r.plantillaId) || r.plantillaId}
-                    </span>
-                    {!hecha && (
-                      <div className="flex flex-col gap-1">
-                        <div className="flex gap-1">
-                          <Button
-                            variant="outline"
-                            onClick={() => void marcarHecha(r.plantillaId, dia)}
-                            cargando={registrando === clave}
-                            className="flex-1 px-2 py-1 text-[10px]"
-                          >
-                            Marcar hecha
-                          </Button>
-                          <button
-                            onClick={() =>
-                              setMoviendo(moviendo === clave ? null : clave)
-                            }
-                            title="Pasarla a otro día"
-                            className="rounded-lg border border-[#2A2A2E] px-2 text-[10px] font-bold text-zinc-400 hover:text-zinc-200"
-                          >
-                            Mover
-                          </button>
-                        </div>
-                        {moviendo === clave && (
-                          <input
-                            type="date"
-                            defaultValue={sumarDias(dia, 1)}
-                            onChange={(e) =>
-                              void mover(r.plantillaId, dia, e.target.value)
-                            }
-                            className="rounded border border-[#2A2A2E] bg-[#111113] px-1.5 py-1 text-[10px] text-zinc-200"
-                          />
+                      <div className="flex items-start justify-between gap-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setDetalleModal({
+                              plantillaId: r.plantillaId,
+                              dia,
+                              yaHecha: hecha,
+                            })
+                          }
+                          className={`text-left text-xs font-bold hover:text-emerald-400 ${
+                            hecha
+                              ? "text-zinc-400 line-through"
+                              : "text-zinc-100"
+                          }`}
+                          title="Clic para ver ejercicios, reps y niveles"
+                        >
+                          {plantilla?.nombre || r.plantillaId}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Badge color={COLOR_CATEGORIA_BADGE[cat]}>
+                          {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
+                        </Badge>
+                        {!hecha && (
+                          <span className="text-[9px] font-semibold text-zinc-500">
+                            {esPasado ? "Pendiente" : "Recomendada"}
+                          </span>
                         )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
+
+                      {!hecha ? (
+                        <div className="flex flex-col gap-1 pt-0.5">
+                          <div className="flex gap-1">
+                            <Button
+                              variant="outline"
+                              onClick={() =>
+                                void marcarHecha(r.plantillaId, dia)
+                              }
+                              cargando={registrando === clave}
+                              className="flex-1 px-1.5 py-0.5 text-[10px]"
+                            >
+                              ✓ Hecha
+                            </Button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMoviendoClave(
+                                  moviendoClave === clave ? null : clave
+                                )
+                              }
+                              className="rounded-lg border border-[#2A2A2E] px-1.5 text-[10px] font-bold text-zinc-400 hover:text-zinc-200"
+                              title="Mover solo por esta semana"
+                            >
+                              Mover
+                            </button>
+                          </div>
+
+                          {moviendoClave === clave && (
+                            <div className="flex flex-col gap-1 rounded-md border border-zinc-800 bg-[#141417] p-1.5">
+                              <span className="text-[9px] text-zinc-500">
+                                Mover a otro día esta semana:
+                              </span>
+                              <div className="flex flex-wrap gap-1">
+                                {diasSemana
+                                  .filter((d) => d !== dia)
+                                  .map((dest) => (
+                                    <button
+                                      key={dest}
+                                      type="button"
+                                      onClick={() =>
+                                        void mover(r.plantillaId, dia, dest)
+                                      }
+                                      className="rounded border border-[#2A2A2E] px-1.5 py-0.5 text-[9px] font-bold text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
+                                    >
+                                      {NOMBRES_DIA[
+                                        new Date(
+                                          `${dest}T00:00:00Z`
+                                        ).getUTCDay()
+                                      ].slice(0, 3)}
+                                    </button>
+                                  ))}
+                              </div>
+                              <input
+                                type="date"
+                                defaultValue={sumarDias(dia, 1)}
+                                onChange={(e) =>
+                                  void mover(r.plantillaId, dia, e.target.value)
+                                }
+                                className="mt-0.5 rounded border border-[#2A2A2E] bg-[#0D0D0F] px-1 py-0.5 text-[10px] text-zinc-200"
+                              />
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        regHecho && (
+                          <div className="flex items-center justify-between text-[10px] text-zinc-500">
+                            <span className="font-semibold text-emerald-400">
+                              ✓ Hecha
+                            </span>
+                            <div className="flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCambiandoFechaRegId(
+                                    cambiandoFechaRegId === regHecho.id
+                                      ? null
+                                      : regHecho.id
+                                  )
+                                }
+                                className="hover:text-sky-400"
+                              >
+                                Día
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void deshacerRegistro(regHecho.id)
+                                }
+                                className="hover:text-red-400"
+                              >
+                                Deshacer
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
+
+                      {regHecho && cambiandoFechaRegId === regHecho.id && (
+                        <input
+                          type="date"
+                          defaultValue={regHecho.diaTarea}
+                          onChange={(e) =>
+                            void cambiarFechaRegistro(
+                              regHecho.id,
+                              e.target.value
+                            )
+                          }
+                          className="rounded border border-[#2A2A2E] bg-[#141417] px-1 py-0.5 text-[10px] text-zinc-200"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+
+                {/* Rutinas hechas este día que NO eran la recomendada (elección libre del día) */}
+                {registrosExtra.map((reg) => {
+                  const plantilla = plantillaPorId.get(reg.plantillaId);
+                  const cat = plantilla
+                    ? categoriaEfectivaRutina(plantilla)
+                    : "fuerza";
+                  return (
+                    <div
+                      key={reg.id}
+                      className="flex flex-col gap-1 rounded-lg border-l-2 border-emerald-500/70 bg-[#0D0D0F] p-2"
+                    >
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDetalleModal({
+                            plantillaId: reg.plantillaId,
+                            dia,
+                            yaHecha: true,
+                          })
+                        }
+                        className="text-left text-xs font-bold text-emerald-300 hover:underline"
+                      >
+                        ✓ {plantilla?.nombre || reg.plantillaId}
+                      </button>
+                      <div className="flex items-center justify-between text-[10px]">
+                        <Badge color={COLOR_CATEGORIA_BADGE[cat]}>
+                          {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
+                        </Badge>
+                        <div className="flex gap-1.5 text-zinc-500">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCambiandoFechaRegId(
+                                cambiandoFechaRegId === reg.id ? null : reg.id
+                              )
+                            }
+                            className="hover:text-sky-400"
+                          >
+                            Día
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void deshacerRegistro(reg.id)}
+                            className="hover:text-red-400"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
+                      {cambiandoFechaRegId === reg.id && (
+                        <input
+                          type="date"
+                          defaultValue={reg.diaTarea}
+                          onChange={(e) =>
+                            void cambiarFechaRegistro(reg.id, e.target.value)
+                          }
+                          className="rounded border border-[#2A2A2E] bg-[#141417] px-1 py-0.5 text-[10px] text-zinc-200"
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+
+                {recomendadas.length === 0 && registrosExtra.length === 0 && (
+                  <span className="text-[10px] text-zinc-600">
+                    Día libre (podés registrar cualquier rutina)
+                  </span>
+                )}
+              </div>
+
+              {/* Botón en cada día: elegir libremente qué rutina hiciste este día */}
+              {plantillas.length > 0 && (
+                <div className="border-t border-zinc-800/70 pt-1.5">
+                  {eligiendoDia === dia ? (
+                    <div className="flex flex-col gap-1.5">
+                      <select
+                        value={rutinaElegidaLibre}
+                        onChange={(e) => setRutinaElegidaLibre(e.target.value)}
+                        className="w-full rounded border border-[#2A2A2E] bg-[#0D0D0F] px-1.5 py-1 text-[10px] text-zinc-200"
+                      >
+                        <option value="">Elegí qué rutina hiciste...</option>
+                        {plantillas.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            [
+                            {
+                              ETIQUETA_CATEGORIA_RUTINA[
+                                categoriaEfectivaRutina(p)
+                              ].split(" ")[0]
+                            }
+                            ] {p.nombre}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex gap-1">
+                        <Button
+                          size="sm"
+                          disabled={!rutinaElegidaLibre}
+                          cargando={registrando === `libre_${dia}`}
+                          onClick={() => void registrarLibreEnDia(dia)}
+                          className="flex-1 py-0.5 text-[10px]"
+                        >
+                          Registrar
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEligiendoDia(null);
+                            setRutinaElegidaLibre("");
+                          }}
+                          className="px-1.5 text-[10px] text-zinc-500 hover:text-zinc-300"
+                        >
+                          ×
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEligiendoDia(dia);
+                        setRutinaElegidaLibre("");
+                      }}
+                      className="w-full rounded-lg border border-dashed border-zinc-800 py-1 text-[10px] font-semibold text-zinc-400 transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
+                    >
+                      + Hacer / elegir otra
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           );
         })}
       </div>
+
+      {/* Modal de detalle completo al tocar el nombre de cualquier rutina */}
+      <ModalDetalleRutina
+        plantillaId={detalleModal?.plantillaId ?? null}
+        diaContexto={detalleModal?.dia}
+        bloqueId={bloqueActivo?.id}
+        yaHechaEnDia={detalleModal?.yaHecha}
+        onCerrar={() => setDetalleModal(null)}
+      />
     </div>
   );
 };

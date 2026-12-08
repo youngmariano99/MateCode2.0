@@ -33,6 +33,7 @@ const FORMATO_BLOQUE = `{
   "rutinas": [
     {
       "nombre": "Empuje A",
+      "categoria": "fuerza" | "aerobico" | "pausa_activa" | "movilidad",
       "formato": "tradicional",
       "calentamiento": [
         { "nombre": "Movilidad de hombro con banda", "series": 2, "reps": 10 },
