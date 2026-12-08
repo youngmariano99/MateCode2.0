@@ -5,6 +5,10 @@ import {
   repartoJsonSchema,
   type RepartoJson,
 } from "./distribucion-personal.entity";
+import {
+  definicionNivelSchema,
+  reglasTransicionNivelSchema,
+} from "./progresion-niveles.entity";
 import { chequearCoherenciaMinimos } from "./minimos-personal.entity";
 
 // ============================================================================
@@ -104,6 +108,16 @@ export const itemFaseJsonSchema = z.object({
 });
 export type ItemFaseJson = z.infer<typeof itemFaseJsonSchema>;
 
+/** Escalera de niveles opcional (Modo Videojuego / RPG) dentro de un Entregable o en Etapa 4. */
+export const escaleraNivelesJsonSchema = z.object({
+  nivelActual: z.number().int().min(0).default(1),
+  reglas: reglasTransicionNivelSchema.optional(),
+  niveles: z
+    .array(definicionNivelSchema)
+    .min(1, "La escalera de niveles necesita al menos 1 nivel."),
+});
+export type EscaleraNivelesJson = z.infer<typeof escaleraNivelesJsonSchema>;
+
 export const itemEntregableJsonSchema = z.object({
   titulo: z.string().trim().min(1, "Falta el título del entregable."),
   diaInicio: fechaISO.optional(),
@@ -126,6 +140,8 @@ export const itemEntregableJsonSchema = z.object({
   procedimientoId: z.string().optional(),
   /** Actividades diarias con cantidad en forma compacta (ver repartoJsonSchema): hereda fechas, total y unidad del entregable. */
   reparto: repartoJsonSchema.optional(),
+  /** Escalera de niveles progresiva sin fechas rígidas (Nv. 0 Descarga, Nv. 1, Nv. 2...) + bandas multi-%. */
+  escaleraNiveles: escaleraNivelesJsonSchema.optional(),
 });
 export type ItemEntregableJson = z.infer<typeof itemEntregableJsonSchema>;
 
@@ -391,6 +407,8 @@ export const importarActividadesBajoEntregableSchema = z.object({
   actividadesNuevas: z.array(itemActividadJsonSchema).default([]),
   /** Repartos compactos: cada uno se expande a una Actividad por día con su cantidad. */
   repartos: z.array(repartoJsonSchema).default([]),
+  /** Escalera de niveles opcional (Modo Videojuego: Nv. 0 Descarga, Nv. 1, Nv. 2... + reglas multi-%). */
+  escaleraNiveles: escaleraNivelesJsonSchema.optional(),
 });
 export type ImportarActividadesBajoEntregableInput = z.input<
   typeof importarActividadesBajoEntregableSchema
@@ -398,12 +416,13 @@ export type ImportarActividadesBajoEntregableInput = z.input<
 
 /**
  * Normaliza cualquier formato de entrada de actividades (individual, array o por área/proyecto)
- * en un array homogéneo de `{ entregableTitulo, actividadesNuevas, repartos }`.
+ * en un array homogéneo de `{ entregableTitulo, actividadesNuevas, repartos, escaleraNiveles }`.
  */
 export function normalizarInputActividades(input: unknown): {
   entregableTitulo: string;
   actividadesNuevas: ItemActividadJson[];
   repartos: RepartoJson[];
+  escaleraNiveles?: EscaleraNivelesJson;
 }[] {
   if (!input) return [];
 
@@ -412,6 +431,7 @@ export function normalizarInputActividades(input: unknown): {
       entregableTitulo: string;
       actividadesNuevas: ItemActividadJson[];
       repartos: RepartoJson[];
+      escaleraNiveles?: EscaleraNivelesJson;
     }[] = [];
     for (const elem of input) {
       const parsed = importarActividadesBajoEntregableSchema.safeParse(elem);
@@ -429,7 +449,7 @@ export function normalizarInputActividades(input: unknown): {
   if (typeof input === "object" && input !== null) {
     const obj = input as Record<string, unknown>;
 
-    // Caso 1: Objeto individual { entregableTitulo, actividadesNuevas, repartos }
+    // Caso 1: Objeto individual { entregableTitulo, actividadesNuevas, repartos, escaleraNiveles }
     const parsedInd = importarActividadesBajoEntregableSchema.safeParse(obj);
     if (parsedInd.success) {
       return [parsedInd.data];
@@ -445,6 +465,7 @@ export function normalizarInputActividades(input: unknown): {
         entregableTitulo: string;
         actividadesNuevas: ItemActividadJson[];
         repartos: RepartoJson[];
+        escaleraNiveles?: EscaleraNivelesJson;
       }[] = [];
       for (const item of lista) {
         if (item && typeof item === "object") {
@@ -454,12 +475,14 @@ export function normalizarInputActividades(input: unknown): {
             itemObj.actividades ??
             []) as unknown[];
           const repartos = (itemObj.repartos ?? []) as unknown[];
+          const escaleraNiveles = itemObj.escaleraNiveles;
 
           if (typeof titulo === "string") {
             const parsed = importarActividadesBajoEntregableSchema.safeParse({
               entregableTitulo: titulo,
               actividadesNuevas: Array.isArray(actividades) ? actividades : [],
               repartos: Array.isArray(repartos) ? repartos : [],
+              ...(escaleraNiveles ? { escaleraNiveles } : {}),
             });
             if (parsed.success) {
               res.push(parsed.data);

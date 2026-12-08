@@ -924,6 +924,13 @@ Nota: "entregables" debe quedar vacío ([]), ya que se definirán en la Etapa 3.
 </output_requerido>`;
 }
 
+const NOTA_ESCALERA_NIVELES = `MODO VIDEOJUEGO / ESCALERA DE NIVELES ("escaleraNiveles" — RECOMENDADO para frentes progresivos o recurrentes):
+- En lugar de atar la progresión a fechas futuras fijas, podés definir un bloque opcional "escaleraNiveles" (desacoplado de fechas, usando solo "diasSemana": [0..6]):
+  * Nivel 0 ("esDescarga": true): Semana de Descarga / Modo Piso (~50-60% de volumen o menos días) para semanas muy ocupadas o con poca energía.
+  * Nivel 1 (Base), Nivel 2 (Ritmo), Nivel 3 (Tracción)...: escalones con días de la semana, "cantidadPorDia", "cantidadMinimaDia" (piso diario aceptable), "unidad" y "tipoActividad" ("mantenimiento" | "enfoque").
+  * "reglas": múltiples umbrales de % configurables ("umbralSubir": 80, "umbralMantener": 60, "umbralBajar": 40, "semanasParaSubir": 1, "parametrosEvaluacion": ["cumplimiento_ponderado"]). El sistema suma avances parciales y advierte sin bloquear si se intenta subir sin cumplir el %.
+- Si el entregable trabaja en Modo Niveles, "diaInicio" y "diaLimite" son OPCIONALES (el usuario elige semana a semana qué nivel activar y desde qué día arranca su semana, pudiendo adaptarla a 5 días si arrancó un miércoles).`;
+
 /** Etapa 3: Entregables semanales y Procedimientos Operativos Estandarizados (SOPs). */
 function construirPromptEtapa3EntregablesYSOPs(
   proyectoTitulo: string,
@@ -945,6 +952,8 @@ ${existentesTexto}
 
 <modos_de_entregables>
 ${NOTA_REPARTO}
+
+${NOTA_ESCALERA_NIVELES}
 </modos_de_entregables>
 
 <procedimientos_sops>
@@ -954,10 +963,10 @@ Si el entregable requiere seguir un proceso repetitivo o paso a paso (ej. contac
 
 <instrucciones>
 Definir los Entregables de este Proyecto:
-- Cada Entregable dura típicamente ~1 semana o representa un hito concreto.
-- Si involucra un proceso o protocolo a seguir, agregá su "procedimiento" con la lista de pasos secuenciales y duraciones.
-- Si el entregable se desglosa en bloques semanales, podés incluir sus "fases" opcionales.
-- SEPARACIÓN DE FASES: En esta Etapa 3 NO definas actividades diarias ni agendas concretas del día a día; eso se resuelve en la Etapa 4 (Agenda Diaria y Reparto).
+- Si el entregable es un frente progresivo o repetitivo (ej. prospección, estudio, contenido), incluí su "escaleraNiveles" (Nivel 0 Descarga + Niveles 1, 2, 3… con reglas multi-%) y dejá "diaInicio"/"diaLimite" como opcionales.
+- Si es un hito puntual con fecha, poné su "diaInicio"/"diaLimite".
+- Si involucra un proceso o protocolo a seguir, agregá su "procedimiento" con Paso 0 (2 min) y Protocolo Modo Piso (15 min).
+- SEPARACIÓN DE FASES: En esta Etapa 3 NO definas actividades diarias puntuales; eso se resuelve en la Etapa 4 (Agenda Diaria / Reparto / Niveles).
 ${INSTRUCCION_PREGUNTAR}
 </instrucciones>
 
@@ -967,26 +976,32 @@ Cuando confirme que está todo, devolvé ÚNICAMENTE un objeto JSON con esta est
   "proyectoTitulo": "${proyectoTitulo}",
   "entregablesNuevos": [
     {
-      "titulo": "Semana 1: Prospección activa",
-      "diaInicio": "YYYY-MM-DD",
-      "diaLimite": "YYYY-MM-DD",
-      "cantidadObjetivo": 40,
+      "titulo": "Prospección activa",
       "unidad": "contactos",
-      "bandaAceptable": 75,
+      "bandaAceptable": 70,
       "procedimiento": {
         "titulo": "Protocolo de Contacto en Frío",
         "categoria": "prospeccion",
         "pasos": [
-          { "orden": 1, "titulo": "Filtrar 10 perfiles calificados en LinkedIn", "duracionEstimadaMin": 15, "esObligatorio": true },
-          { "orden": 2, "titulo": "Personalizar mensaje con gancho de dolor", "duracionEstimadaMin": 20, "esObligatorio": true },
-          { "orden": 3, "titulo": "Registrar contactos en CRM", "duracionEstimadaMin": 10, "esObligatorio": true }
+          { "orden": 0, "titulo": "Paso 0 (2 min): Abrir CRM y lista de leads", "duracionEstimadaMin": 2, "esObligatorio": true },
+          { "orden": 1, "titulo": "Filtrar perfiles calificados", "duracionEstimadaMin": 15, "esObligatorio": true },
+          { "orden": 99, "titulo": "Protocolo Modo Piso (15 min): Enviar 1 contacto mínimo", "duracionEstimadaMin": 15, "esObligatorio": false }
+        ]
+      },
+      "escaleraNiveles": {
+        "nivelActual": 1,
+        "reglas": { "umbralSubir": 80, "umbralMantener": 60, "umbralBajar": 40, "semanasParaSubir": 1, "parametrosEvaluacion": ["cumplimiento_ponderado"] },
+        "niveles": [
+          { "nivel": 0, "titulo": "Descarga", "esDescarga": true, "diasSemana": [1,3,5], "cantidadPorDia": 1, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+          { "nivel": 1, "titulo": "Base", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 2, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+          { "nivel": 2, "titulo": "Ritmo", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 4, "cantidadMinimaDia": 3, "unidad": "contactos", "tipoActividad": "mantenimiento" }
         ]
       },
       "fases": []
     }
   ]
 }
-Nota: "procedimiento" es opcional (solo si el entregable tiene un checklist repetitivo). "fases" puede quedar vacío o no incluirse. NO incluyas actividades diarias acá.
+Nota: "procedimiento", "escaleraNiveles", "diaInicio", "diaLimite" y "fases" son opcionales. NO incluyas actividades diarias acá.
 </output_requerido>`;
 }
 
@@ -1083,13 +1098,16 @@ ${NOTA_PROCEDIMIENTOS}
 Si el entregable requiere seguir un proceso repetitivo o paso a paso (ej. contacto en frío, desarrollo de feature, estudio con técnica, publicación), definí el bloque "procedimiento" dentro del entregable con sus pasos secuenciales y tiempos estimados.
 </procedimientos_sops>
 
+<niveles_progresivos>
+${NOTA_ESCALERA_NIVELES}
+</niveles_progresivos>
+
 <instrucciones>
 Definir los Entregables y SOPs de los proyectos listados en <proyectos_a_desglosar_ahora>:
-- REGLA DE ORO DE OPCIONALIDAD: NO todos los proyectos necesitan entregables. Si un proyecto es simple, representa un hito directo o no necesita división semanal/SOP, dejá su lista de entregables vacía ("entregablesNuevos": []) o no lo incluyas en la salida. Solo definí entregables para los proyectos que realmente se beneficien de una estructura semanal, meta cuantificable repartida o un procedimiento estándar.
-- Cada Entregable dura típicamente ~1 semana o representa una entrega/hito concreto.
-- Si involucra un proceso o protocolo a seguir, agregá su "procedimiento" con la lista de pasos secuenciales y duraciones.
-- Si el entregable se desglosa en bloques semanales, podés incluir sus "fases" opcionales.
-- SEPARACIÓN DE FASES: En esta Etapa 3 NO definas actividades diarias ni agendas concretas del día a día; eso se resuelve en la Etapa 4 (Agenda Diaria y Reparto).
+- REGLA DE ORO DE OPCIONALIDAD: NO todos los proyectos necesitan entregables. Si un proyecto es simple, representa un hito directo o no necesita división semanal/SOP, dejá su lista de entregables vacía ("entregablesNuevos": []) o no lo incluyas en la salida. Solo definí entregables para los proyectos que realmente se beneficien de una escalera de niveles, meta cuantificable o un procedimiento estándar.
+- Para entregables progresivos/recurrentes, preferí incluir "escaleraNiveles" (Nv. 0 Descarga + Nv. 1..3 + reglas multi-%) en lugar de fechas rígidas (diaInicio/diaLimite son opcionales).
+- Si involucra un proceso o protocolo a seguir, agregá su "procedimiento" con Paso 0 (2 min) y Modo Piso (15 min).
+- SEPARACIÓN DE FASES: En esta Etapa 3 NO definas actividades diarias puntuales; eso se resuelve en la Etapa 4.
 - NO dupliques ni incluyas los proyectos ya planificados ni los pospuestos.
 - Mantené los títulos de los proyectos EXACTAMENTE como están escritos.
 ${INSTRUCCION_PREGUNTAR}
@@ -1104,18 +1122,24 @@ Cuando confirme que está todo, devolvé ÚNICAMENTE un objeto JSON con esta est
       "proyectoTitulo": "Título exacto del proyecto",
       "entregablesNuevos": [
         {
-          "titulo": "Semana 1: Prospección activa",
-          "diaInicio": "YYYY-MM-DD",
-          "diaLimite": "YYYY-MM-DD",
-          "cantidadObjetivo": 40,
+          "titulo": "Prospección activa",
           "unidad": "contactos",
-          "bandaAceptable": 75,
+          "bandaAceptable": 70,
           "procedimiento": {
             "titulo": "Protocolo de Contacto en Frío",
             "categoria": "prospeccion",
             "pasos": [
-              { "orden": 1, "titulo": "Filtrar 10 perfiles calificados en LinkedIn", "duracionEstimadaMin": 15, "esObligatorio": true },
-              { "orden": 2, "titulo": "Personalizar mensaje con gancho de dolor", "duracionEstimadaMin": 20, "esObligatorio": true }
+              { "orden": 0, "titulo": "Paso 0 (2 min): Abrir listado", "duracionEstimadaMin": 2, "esObligatorio": true },
+              { "orden": 1, "titulo": "Enviar mensajes personalizados", "duracionEstimadaMin": 20, "esObligatorio": true },
+              { "orden": 99, "titulo": "Modo Piso (15 min): 1 contacto mínimo", "duracionEstimadaMin": 15, "esObligatorio": false }
+            ]
+          },
+          "escaleraNiveles": {
+            "nivelActual": 1,
+            "reglas": { "umbralSubir": 80, "umbralMantener": 60, "umbralBajar": 40, "semanasParaSubir": 1, "parametrosEvaluacion": ["cumplimiento_ponderado"] },
+            "niveles": [
+              { "nivel": 0, "titulo": "Descarga", "esDescarga": true, "diasSemana": [1,3,5], "cantidadPorDia": 1, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+              { "nivel": 1, "titulo": "Base", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 2, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" }
             ]
           },
           "fases": []
@@ -1124,7 +1148,7 @@ Cuando confirme que está todo, devolvé ÚNICAMENTE un objeto JSON con esta est
     }
   ]
 }
-Nota: Si un proyecto no necesita entregables, dejá "entregablesNuevos": [] o no lo incluyas en "proyectos". "procedimiento" y "fases" son opcionales. NO incluyas actividades diarias acá.
+Nota: Si un proyecto no necesita entregables, dejá "entregablesNuevos": [] o no lo incluyas en "proyectos". "procedimiento", "escaleraNiveles", "diaInicio", "diaLimite" y "fases" son opcionales. NO incluyas actividades diarias acá.
 </output_requerido>`;
 }
 
@@ -1147,11 +1171,16 @@ ${procedimientoNombre ? `Procedimiento vinculado: "${procedimientoNombre}".` : "
 ${NOTA_CAPACIDAD_DIARIA}
 </limites_de_la_app>
 
+<niveles_progresivos>
+${NOTA_ESCALERA_NIVELES}
+</niveles_progresivos>
+
 <instrucciones>
 Organizá el trabajo diario cuidando no sobrecargar ningún día:
 - Recordá la regla: MÁXIMO 1 actividad de tipo "enfoque" y hasta 3 de tipo "mantenimiento" por día.
-- Para metas numéricas repartidas, usá "repartos" (se expande solo a los días elegidos).
-- Para actividades puntuales con fecha, usá "actividadesNuevas". Si acompañan a un procedimiento, indicalo en la descripción.
+- MODO NIVELES (preferido para frentes progresivos/recurrentes): devolvé "escaleraNiveles" (Nv. 0 Descarga, Nv. 1, Nv. 2, Nv. 3 + "reglas" multi-%) para que el usuario active semana a semana el nivel que corresponda según su % real y los días disponibles.
+- MODO REPARTO (solo próximos 7 días): usá "repartos" si querés materializar una cuota semanal directa esta semana.
+- TAREAS PUNTUALES: usá "actividadesNuevas" para tareas concretas con fecha. Si acompañan a un procedimiento, indicalo en la descripción.
 ${INSTRUCCION_PREGUNTAR}
 </instrucciones>
 
@@ -1160,14 +1189,22 @@ Cuando confirme que está todo, devolvé ÚNICAMENTE un objeto JSON con esta est
 {
   "entregableTitulo": "${entregableTitulo}",
   "actividadesNuevas": [
-    { "tipo": "enfoque", "descripcion": "Diseñar propuesta comercial", "diaTarea": "YYYY-MM-DD" },
-    { "tipo": "mantenimiento", "descripcion": "Seguimiento de leads pendientes", "diaTarea": "YYYY-MM-DD", "cantidadObjetivo": 5, "unidad": "contactos" }
+    { "tipo": "enfoque", "descripcion": "Diseñar propuesta comercial", "diaTarea": "YYYY-MM-DD" }
   ],
   "repartos": [
     { "descripcion": "Contactar en frío", "tipo": "mantenimiento", "diasSemana": [1,2,3,4,5] }
-  ]
+  ],
+  "escaleraNiveles": {
+    "nivelActual": 1,
+    "reglas": { "umbralSubir": 80, "umbralMantener": 60, "umbralBajar": 40, "semanasParaSubir": 1, "parametrosEvaluacion": ["cumplimiento_ponderado"] },
+    "niveles": [
+      { "nivel": 0, "titulo": "Descarga", "esDescarga": true, "diasSemana": [1,3,5], "cantidadPorDia": 1, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+      { "nivel": 1, "titulo": "Base", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 2, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+      { "nivel": 2, "titulo": "Ritmo", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 4, "cantidadMinimaDia": 3, "unidad": "contactos", "tipoActividad": "mantenimiento" }
+    ]
+  }
 }
-Nota: Podés incluir "actividadesNuevas", "repartos" o ambos.
+Nota: Podés incluir "escaleraNiveles", "actividadesNuevas", "repartos" o la combinación que corresponda (cualquiera puede quedar vacío u omitido).
 </output_requerido>`;
 }
 
@@ -1266,12 +1303,16 @@ ${listaEntregablesTexto}
 ${NOTA_CAPACIDAD_DIARIA}
 </limites_de_la_app>
 
+<niveles_progresivos>
+${NOTA_ESCALERA_NIVELES}
+</niveles_progresivos>
+
 <instrucciones>
-Organizar la agenda diaria de los entregables listados arriba cuidando no sobrecargar ningún día:
+Organizar el trabajo de los entregables listados arriba cuidando no sobrecargar ningún día:
 - Recordá la regla de oro: MÁXIMO 1 actividad de tipo "enfoque" y hasta 3 de tipo "mantenimiento" por día. Si varias actividades caen en la misma semana, distribuilas en días distintos.
-- Para metas numéricas que se reparten en días, usá "repartos" (ej. Lun a Vie, 10 por día).
-- Para actividades puntuales con fecha, usá "actividadesNuevas".
-- RESPETO ESTRICTO DE FECHAS: La fecha de las actividades o repartos ("diaInicio" y "diaTarea") DEBE ser igual o posterior a la fecha de inicio del entregable ("Inicia"). NUNCA agendes actividades o repartos antes de que inicie el entregable.
+- MODO NIVELES (preferido para frentes progresivos/recurrentes): usá "escaleraNiveles" (Nv. 0 Descarga + Nv. 1, 2, 3 + reglas multi-%) en lugar de fechas futuras fijas.
+- MODO REPARTO (tope 7 días): usá "repartos" solo si necesitás agendar una cuota semanal fija para esta semana.
+- TAREAS PUNTUALES: usá "actividadesNuevas" con fecha concreta ("diaTarea").
 - Si un entregable tiene SOP vinculado, la actividad debe hacer referencia a ejecutar ese protocolo.
 - NO dupliques ni incluyas los entregables ya agendados ni los pospuestos.
 ${INSTRUCCION_PREGUNTAR}
@@ -1285,16 +1326,21 @@ Cuando confirme que está todo, devolvé ÚNICAMENTE un objeto JSON con esta est
     {
       "entregableTitulo": "Título exacto del entregable",
       "actividadesNuevas": [
-        { "tipo": "enfoque", "descripcion": "Bloque de trabajo profundo: Prospección", "diaTarea": "YYYY-MM-DD", "minutosEstimados": 60 },
-        { "tipo": "mantenimiento", "descripcion": "Seguimiento de mensajes enviados", "diaTarea": "YYYY-MM-DD", "cantidadObjetivo": 10, "unidad": "contactos" }
+        { "tipo": "enfoque", "descripcion": "Bloque de trabajo profundo: Prospección", "diaTarea": "YYYY-MM-DD", "minutosEstimados": 60 }
       ],
-      "repartos": [
-        { "descripcion": "Contactar en frío (Lun a Vie)", "tipo": "mantenimiento", "diasSemana": [1,2,3,4,5], "cantidadTotal": 50, "unidad": "contactos" }
-      ]
+      "repartos": [],
+      "escaleraNiveles": {
+        "nivelActual": 1,
+        "reglas": { "umbralSubir": 80, "umbralMantener": 60, "umbralBajar": 40, "semanasParaSubir": 1, "parametrosEvaluacion": ["cumplimiento_ponderado"] },
+        "niveles": [
+          { "nivel": 0, "titulo": "Descarga", "esDescarga": true, "diasSemana": [1,3,5], "cantidadPorDia": 1, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" },
+          { "nivel": 1, "titulo": "Base", "diasSemana": [1,2,3,4,5], "cantidadPorDia": 2, "cantidadMinimaDia": 1, "unidad": "contactos", "tipoActividad": "mantenimiento" }
+        ]
+      }
     }
   ]
 }
-Nota: Podés incluir "actividadesNuevas", "repartos" o ambos dentro de cada entregable.
+Nota: Podés incluir "escaleraNiveles", "actividadesNuevas", "repartos" o la combinación que corresponda dentro de cada entregable.
 </output_requerido>`;
 }
 

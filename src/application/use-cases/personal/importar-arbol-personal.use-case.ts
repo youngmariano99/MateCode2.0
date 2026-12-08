@@ -25,6 +25,7 @@ import { GestionarActividadesUseCase } from "./gestionar-actividades.use-case";
 import { GestionarFasesUseCase } from "./gestionar-fases.use-case";
 import { DistribuirPlanUseCase } from "./distribuir-plan.use-case";
 import { GestionarProcedimientosUseCase } from "./gestionar-procedimientos.use-case";
+import { GestionarProgresionNivelesUseCase } from "./gestionar-progresion-niveles.use-case";
 import {
   expandirReparto,
   type RepartoJson,
@@ -86,6 +87,7 @@ export class ImportarArbolPersonalUseCase {
   private readonly fases = new GestionarFasesUseCase();
   private readonly distribuir = new DistribuirPlanUseCase();
   private readonly procedimientos = new GestionarProcedimientosUseCase();
+  private readonly progresionNiveles = new GestionarProgresionNivelesUseCase();
 
   /** Expande un "reparto" compacto a una Actividad por día con cantidad, heredando del padre lo que falte. */
   private async crearReparto(
@@ -290,12 +292,35 @@ export class ImportarArbolPersonalUseCase {
           }),
         ]
       : [];
+
+    const resEscalera: ResultadoCreacion[] = [];
+    if (item.escaleraNiveles) {
+      const rEsc = await this.progresionNiveles.guardarEscalera({
+        entidadTipo: "entregable",
+        entidadId: entregableId,
+        nombre: item.titulo,
+        nivelActual: item.escaleraNiveles.nivelActual,
+        niveles: item.escaleraNiveles.niveles,
+        reglas: item.escaleraNiveles.reglas,
+      });
+      resEscalera.push(
+        rEsc.ok
+          ? { creados: 1, omitidos: 0, errores: [] }
+          : {
+              creados: 0,
+              omitidos: 0,
+              errores: [`Niveles de "${item.titulo}": ${rEsc.error!.mensaje}`],
+            }
+      );
+    }
+
     return combinar(
       propio,
       procRes,
       ...hijosActividades,
       ...hijosFases,
-      ...hijosReparto
+      ...hijosReparto,
+      ...resEscalera
     );
   }
 
@@ -599,7 +624,29 @@ export class ImportarArbolPersonalUseCase {
           })
         );
       }
-      todosResultados.push(...resultados, ...repartos);
+      const resEscalera: ResultadoCreacion[] = [];
+      if (grupo.escaleraNiveles) {
+        const rEsc = await this.progresionNiveles.guardarEscalera({
+          entidadTipo: "entregable",
+          entidadId: entregable.id,
+          nombre: entregable.titulo,
+          nivelActual: grupo.escaleraNiveles.nivelActual,
+          niveles: grupo.escaleraNiveles.niveles,
+          reglas: grupo.escaleraNiveles.reglas,
+        });
+        resEscalera.push(
+          rEsc.ok
+            ? { creados: 1, omitidos: 0, errores: [] }
+            : {
+                creados: 0,
+                omitidos: 0,
+                errores: [
+                  `Niveles de "${entregable.titulo}": ${rEsc.error!.mensaje}`,
+                ],
+              }
+        );
+      }
+      todosResultados.push(...resultados, ...repartos, ...resEscalera);
     }
 
     return this.resultadoFinal(combinar(...todosResultados), "actividad");

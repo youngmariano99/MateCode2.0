@@ -3,6 +3,11 @@ import { beforeEach, describe, test } from "node:test";
 import assert from "node:assert";
 import { db } from "../../../offline/dexie/db";
 import { GestionarProgresionNivelesUseCase } from "./gestionar-progresion-niveles.use-case";
+import { ImportarArbolPersonalUseCase } from "./importar-arbol-personal.use-case";
+import {
+  generarPromptEtapa3EntregablesYSOPs,
+  generarPromptEtapa4Actividades,
+} from "../../../domain/prompts/generar-prompt-jerarquia-personal";
 
 describe("GestionarProgresionNivelesUseCase", () => {
   const useCase = new GestionarProgresionNivelesUseCase();
@@ -129,5 +134,67 @@ describe("GestionarProgresionNivelesUseCase", () => {
     const prog = await useCase.obtenerPorEntidad("entregable", "ent-1");
     assert.strictEqual(prog?.nivelActual, 0);
     assert.strictEqual(prog?.semanaActiva?.esDescarga, true);
+  });
+
+  test("Wizard Etapa 3 y Etapa 4: prompts incluyen escaleraNiveles e ImportarArbolPersonalUseCase la guarda", async () => {
+    const p3 = generarPromptEtapa3EntregablesYSOPs(
+      "Proyecto Ventas",
+      "vence 2026-12-31"
+    );
+    assert.ok(p3.includes('"escaleraNiveles"'));
+    assert.ok(p3.includes('"umbralSubir"'));
+
+    const p4 = generarPromptEtapa4Actividades(
+      "Contactos en frío",
+      "sin fechas"
+    );
+    assert.ok(p4.includes('"escaleraNiveles"'));
+    assert.ok(p4.includes('"umbralBajar"'));
+
+    const importador = new ImportarArbolPersonalUseCase();
+    const res = await importador.importarActividades([
+      {
+        entregableTitulo: "Contactos en frío",
+        actividadesNuevas: [],
+        repartos: [],
+        escaleraNiveles: {
+          nivelActual: 1,
+          reglas: {
+            umbralSubir: 80,
+            umbralMantener: 60,
+            umbralBajar: 40,
+            semanasParaSubir: 2,
+            parametrosEvaluacion: ["cumplimiento_ponderado"],
+          },
+          niveles: [
+            {
+              nivel: 0,
+              titulo: "Descarga",
+              esDescarga: true,
+              diasSemana: [1, 3, 5],
+              cantidadPorDia: 1,
+            },
+            {
+              nivel: 1,
+              titulo: "Base",
+              diasSemana: [1, 2, 3, 4, 5],
+              cantidadPorDia: 2,
+            },
+            {
+              nivel: 2,
+              titulo: "Ritmo",
+              diasSemana: [1, 2, 3, 4, 5],
+              cantidadPorDia: 4,
+            },
+          ],
+        },
+      },
+    ]);
+
+    assert.ok(res.ok, res.error?.mensaje);
+    const prog = await useCase.obtenerPorEntidad("entregable", "ent-1");
+    assert.ok(prog);
+    assert.strictEqual(prog!.niveles.length, 3);
+    assert.strictEqual(prog!.reglas.semanasParaSubir, 2);
   });
 });

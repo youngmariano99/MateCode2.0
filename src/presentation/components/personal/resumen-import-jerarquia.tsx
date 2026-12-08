@@ -12,6 +12,7 @@ import {
   type ItemProyectoJson,
   type ItemEntregableJson,
   type ItemActividadJson,
+  type EscaleraNivelesJson,
 } from "../../../domain/entidades/planificacion-jerarquica.entity";
 import {
   obtenerDiaTareaHoy,
@@ -116,18 +117,42 @@ const ResumenReparto: React.FC<{
   );
 };
 
+const ResumenEscaleraNiveles: React.FC<{
+  esc: EscaleraNivelesJson;
+  nivel: number;
+}> = ({ esc, nivel }) => (
+  <Fila nivel={nivel}>
+    <span className="text-emerald-400">🎮 Escalera de Niveles:</span>{" "}
+    <strong>{esc.niveles.length} niveles</strong> (arranca en Nv.{" "}
+    {esc.nivelActual}
+    {esc.reglas
+      ? ` · Umbrales ≥${esc.reglas.umbralSubir}% / ≥${esc.reglas.umbralMantener}% / <${esc.reglas.umbralBajar}%`
+      : ""}
+    ) —{" "}
+    {esc.niveles
+      .map(
+        (n) =>
+          `Nv.${n.nivel} ${n.titulo}${n.cantidadPorDia ? ` (${n.cantidadPorDia}/d)` : ""}`
+      )
+      .join(" · ")}
+  </Fila>
+);
+
 const ResumenEntregable: React.FC<{ e: ItemEntregableJson; nivel: number }> = ({
   e,
   nivel,
 }) => (
   <>
     <Fila nivel={nivel}>
-      <span className="font-bold text-zinc-100">{e.titulo}</span> — hasta{" "}
-      {e.diaLimite}
+      <span className="font-bold text-zinc-100">{e.titulo}</span>
+      {e.diaLimite ? ` — hasta ${e.diaLimite}` : " — modo sin fechas fijas"}
       {e.cantidadObjetivo !== undefined &&
         ` · ${e.cantidadObjetivo} ${e.unidad}`}
       {textoRecurrencia(e.recurrencia)}
     </Fila>
+    {e.escaleraNiveles && (
+      <ResumenEscaleraNiveles esc={e.escaleraNiveles} nivel={nivel + 1} />
+    )}
     {e.procedimiento && (
       <Fila nivel={nivel + 1}>
         <span className="text-emerald-400">📋 SOP:</span>{" "}
@@ -350,6 +375,9 @@ export function resumenActividadesBajoEntregable(
             nivel={1}
           />
         ))}
+        {parsed.data.escaleraNiveles && (
+          <ResumenEscaleraNiveles esc={parsed.data.escaleraNiveles} nivel={1} />
+        )}
       </div>
     );
   }
@@ -366,9 +394,16 @@ export function resumenActividadesBajoEntregable(
               Bajo el entregable &quot;{g.entregableTitulo}&quot; (
               {g.actividadesNuevas.length} actividad
               {g.actividadesNuevas.length !== 1 ? "es" : ""},{" "}
-              {g.repartos.length} reparto{g.repartos.length !== 1 ? "s" : ""})
+              {g.repartos.length} reparto{g.repartos.length !== 1 ? "s" : ""}
+              {g.escaleraNiveles
+                ? `, ${g.escaleraNiveles.niveles.length} niveles`
+                : ""}
+              )
             </span>
           </Fila>
+          {g.escaleraNiveles && (
+            <ResumenEscaleraNiveles esc={g.escaleraNiveles} nivel={1} />
+          )}
           {g.actividadesNuevas.map((a, i) => (
             <ResumenActividad key={i} a={a} nivel={1} />
           ))}
