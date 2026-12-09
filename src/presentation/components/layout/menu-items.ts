@@ -58,6 +58,11 @@ export const MENU_PERSONAL: MenuItem[] = [
     href: "/dashboard/personal/entrenamiento",
     icono: Icono.Dumbbell,
   },
+  {
+    label: "Biblioteca",
+    href: "/dashboard/personal/biblioteca",
+    icono: Icono.BookOpen,
+  },
 ];
 
 export const MENU_POR_AREA: Record<AreaMateCode, MenuItem[]> = {

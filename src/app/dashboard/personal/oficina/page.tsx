@@ -12,6 +12,8 @@ import { ModalDiarioTecnico } from "../../../../presentation/components/personal
 import { ModalBaulRecursos } from "../../../../presentation/components/personal/oficina/modal-baul-recursos";
 import { ModalCopilotoOficina } from "../../../../presentation/components/personal/oficina/modal-copiloto-oficina";
 import { ModalCatalogoProcedimientos } from "../../../../presentation/components/personal/modal-catalogo-procedimientos";
+import { Dialog } from "../../../../presentation/components/dialog";
+import { VistaBiblioteca } from "../../../../presentation/components/personal/biblioteca/vista-biblioteca";
 
 const breadcrumbs = [
   { label: "Personal", href: "/dashboard/personal/hoy" },
@@ -30,6 +32,7 @@ export default function OficinaPage() {
   const [modalBaul, setModalBaul] = useState(false);
   const [modalCopiloto, setModalCopiloto] = useState(false);
   const [modalSOPs, setModalSOPs] = useState(false);
+  const [modalBiblioteca, setModalBiblioteca] = useState(false);
 
   return (
     <MainLayout breadcrumbs={breadcrumbs}>
@@ -83,6 +86,15 @@ export default function OficinaPage() {
               <Icono.FileText className="h-4 w-4 text-purple-400" />
               Catálogo SOPs
             </Button>
+
+            <Button
+              variant="outline"
+              onClick={() => setModalBiblioteca(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
+            >
+              <Icono.BookOpen className="h-4 w-4 text-emerald-400" />
+              Biblioteca
+            </Button>
           </div>
         </div>
 
@@ -125,6 +137,15 @@ export default function OficinaPage() {
           abierto={modalSOPs}
           onCerrar={() => setModalSOPs(false)}
         />
+
+        <Dialog
+          abierto={modalBiblioteca}
+          onClose={() => setModalBiblioteca(false)}
+          titulo="Biblioteca & Manuales"
+          maxWidth="6xl"
+        >
+          <VistaBiblioteca modoModal />
+        </Dialog>
       </div>
     </MainLayout>
   );

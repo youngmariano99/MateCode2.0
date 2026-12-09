@@ -60,4 +60,12 @@ export const Icono = {
   Package: Lucide.Package,
   Copy: Lucide.Copy,
   Trophy: Lucide.Trophy,
+  BookOpen: Lucide.BookOpen,
+  Link: Lucide.Link2,
+  ExternalLink: Lucide.ExternalLink,
+  Download: Lucide.Download,
+  Tag: Lucide.Tag,
+  ArrowLeft: Lucide.ArrowLeft,
+  Pin: Lucide.Pin,
+  FolderPlus: Lucide.FolderPlus,
 };

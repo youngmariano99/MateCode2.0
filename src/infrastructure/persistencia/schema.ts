@@ -1348,3 +1348,32 @@ export const progresionNiveles = pgTable("progresion_niveles", {
   actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),
 });
+
+// ==========================================
+// Biblioteca / Base de Conocimiento (Manuales y Bibliografía)
+// ==========================================
+export const bibliotecaDocumento = pgTable("biblioteca_documento", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  titulo: varchar("titulo", { length: 255 }).notNull(),
+  tipo: varchar("tipo", { length: 30 }).default("manual").notNull(), // manual | bibliografia
+  categoria: varchar("categoria", { length: 100 })
+    .default("Personal")
+    .notNull(),
+  etiquetas: jsonb("etiquetas").default([]).notNull(), // string[]
+  contenido: text("contenido").default("").notNull(),
+  nombreArchivoOriginal: varchar("nombre_archivo_original", { length: 255 }),
+  formatoOrigen: varchar("formato_origen", { length: 30 })
+    .default("markdown")
+    .notNull(), // markdown | texto | enlace_drive
+  urlExterna: text("url_externa"),
+  autorFuente: varchar("autor_fuente", { length: 255 }),
+  documentosRelacionadosIds: jsonb("documentos_relacionados_ids")
+    .default([])
+    .notNull(), // string[]
+  areaId: varchar("area_id", { length: 255 }),
+  procedimientoId: varchar("procedimiento_id", { length: 255 }),
+  fijado: boolean("fijado").default(false).notNull(),
+  creadoEn: timestamp("creado_en").defaultNow().notNull(),
+  actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
+  eliminadoEn: timestamp("eliminado_en"),
+});

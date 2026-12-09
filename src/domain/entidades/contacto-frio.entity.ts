@@ -40,6 +40,8 @@ export const CATEGORIAS_ETIQUETA = [
   // (son un array fijo), esta categoría es solo para los que el usuario va
   // agregando desde el selector, que quedan guardados para la próxima.
   "motivo_desvio_actividad",
+  // Categorías dinámicas creadas por el usuario para la Biblioteca (manuales y bibliografía).
+  "biblioteca_categoria",
 ] as const;
 export type CategoriaEtiqueta = (typeof CATEGORIAS_ETIQUETA)[number];
 

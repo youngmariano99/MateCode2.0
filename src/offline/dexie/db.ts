@@ -66,6 +66,7 @@ import type {
 } from "../../domain/entidades/procedimiento.entity";
 import type { RecursoOficina } from "../../domain/entidades/recurso-oficina.entity";
 import type { ProgresionNiveles } from "../../domain/entidades/progresion-niveles.entity";
+import type { BibliotecaDocumento } from "../../domain/entidades/biblioteca-documento.entity";
 
 export interface CatalogoErrorRow {
   codigo: string;
@@ -197,6 +198,9 @@ export class MateCodeDB extends Dexie {
 
   // Progresión por Niveles (desacoplada para Entregables, Rutinas y Bloques)
   public progresion_niveles!: Table<ProgresionNiveles, string>;
+
+  // Biblioteca / Base de Conocimiento (Manuales, Procedimientos y Bibliografía)
+  public biblioteca_documento!: Table<BibliotecaDocumento, string>;
 
   constructor() {
     super("MateCodeLocalDB");
@@ -1251,6 +1255,12 @@ export class MateCodeDB extends Dexie {
     this.version(32).stores({
       progresion_niveles:
         "id, entidadTipo, entidadId, nivelActual, activo, actualizadoEn",
+    });
+
+    // Biblioteca / Base de Conocimiento (Manuales Markdown + Bibliografía / Drive)
+    this.version(33).stores({
+      biblioteca_documento:
+        "id, tipo, categoria, fijado, areaId, procedimientoId, actualizadoEn, creadoEn",
     });
 
     this.on("populate", async () => {
