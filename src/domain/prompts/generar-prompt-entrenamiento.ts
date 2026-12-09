@@ -16,6 +16,12 @@ const NOTA_MINIMOS = `MÍNIMOS — cada ejercicio con progresión lleva "minimo"
 
 const NOTA_DESCARGA = `DESCARGA Y SISTEMA DE NIVELES (MODO VIDEOJUEGO) — En MateCode 2.0 tanto cada Rutina como el Bloque pueden organizarse por Niveles desacoplados del calendario (Nivel 0 = Descarga ~60-70%, Nivel 1 = Base, Nivel 2, Nivel 3...). El usuario puede cambiar el nivel de una rutina en vivo el día que entrena y decidir cada semana si subir, mantener, bajar o activar Semana de Descarga según su % real cumplido. En bloques clásicos de 4 semanas o más incluí también "descargas": [{ "paso": 4, "factor": 0.7 }].`;
 
+const NOTA_NIVELES_ENTRENAMIENTO = `ESCALERAS DE NIVELES (DOBLE NIVEL — MODO VIDEOJUEGO) — Tanto el "bloque" como cada "rutina" aceptan el campo opcional "escaleraNiveles" (se importa directo al sistema de niveles del dashboard):
+- Nivel 0 ("esDescarga": true) = Descarga / Modo Piso (~60-70% de carga) para semanas pesadas o con poca energía sin romper la cadena.
+- Nivel 1 = Base sostenible; Nivel 2, 3... = progresiones claras (en Rutina: reps, series, pesoKg o nivel de escalera del ejercicio; en Bloque: frecuencia semanal / cantidad de rutinas y "nivelRutinaSugerido" para cada rutina).
+- En "reglas" configurá umbrales multi-% (no bloqueantes, guían la decisión semanal): "umbralSubir" (ej. 80), "umbralMantener" (ej. 60), "umbralBajar" (ej. 40), "semanasParaSubir" (ej. 1 o 2) y "parametrosEvaluacion" (combinación de "sesiones_completadas", "series_efectivas", "volumen_carga", "cumplimiento_minimos").
+- Clasificá siempre cada rutina con "categoria": "fuerza" | "aerobico" | "pausa_activa" | "movilidad" para que quede agrupada por tipo.`;
+
 const NOTA_CALENTAMIENTO = `CALENTAMIENTO → DESARROLLO — toda rutina (menos las de pausa_activa) tiene dos partes bien armadas: "calentamiento" es una LISTA de ejercicios con cantidades ([{ "nombre": "...", "series": 2, "reps": 10 }] o con "tiempoSeg", y "nota" opcional como "por lado") y "ejercicios" es el desarrollo (series, reps, kg, nivel). No uses texto libre para el calentamiento.`;
 
 const NOTA_CONTINUIDAD = `CONTINUIDAD ENTRE BLOQUES — el bloque nuevo parte de donde terminó el anterior: usá el último plan del bloque activo y el progreso real (abajo). No vuelvas a números más bajos salvo que sea una descarga o un cambio de fase que yo pida. Si un ejercicio llegó a su tope, cambiá la forma de progresar (ej. de reps a nivel de dificultad).`;
@@ -28,7 +34,43 @@ const FORMATO_BLOQUE = `{
     "diaInicio": "YYYY-MM-DD",
     "diaFin": "YYYY-MM-DD",
     "ejeProgresionDefault": "carga" | "volumen" | "progresion",
-    "descargas": [{ "paso": 4, "factor": 0.7 }]
+    "descargas": [{ "paso": 4, "factor": 0.7 }],
+    "escaleraNiveles": {
+      "nivelActual": 1,
+      "reglas": {
+        "umbralSubir": 80,
+        "umbralMantener": 60,
+        "umbralBajar": 40,
+        "semanasParaSubir": 1,
+        "parametrosEvaluacion": ["sesiones_completadas", "series_efectivas"]
+      },
+      "niveles": [
+        {
+          "nivel": 0,
+          "titulo": "Semana de Descarga",
+          "esDescarga": true,
+          "rutinas": [
+            { "nombreRutina": "Empuje A", "diasSemana": [1, 4], "nivelRutinaSugerido": 0 }
+          ]
+        },
+        {
+          "nivel": 1,
+          "titulo": "Base (3 días/sem)",
+          "rutinas": [
+            { "nombreRutina": "Empuje A", "diasSemana": [1, 3], "nivelRutinaSugerido": 1 },
+            { "nombreRutina": "Circuito de piques", "diasSemana": [5], "nivelRutinaSugerido": 1 }
+          ]
+        },
+        {
+          "nivel": 2,
+          "titulo": "Ritmo (4 días/sem)",
+          "rutinas": [
+            { "nombreRutina": "Empuje A", "diasSemana": [1, 3, 5], "nivelRutinaSugerido": 2 },
+            { "nombreRutina": "Circuito de piques", "diasSemana": [6], "nivelRutinaSugerido": 1 }
+          ]
+        }
+      ]
+    }
   },
   "rutinas": [
     {
@@ -58,10 +100,46 @@ const FORMATO_BLOQUE = `{
         { "nombre": "Ejercicio que no progresa", "series": 2, "reps": 20, "progresion": "ninguna" }
       ],
       "progresionGeneral": [{ "tipo": "series", "incremento": 1, "desdeSemana": 4, "tope": 4 }],
-      "diasSemana": [1, 3, 5]
+      "diasSemana": [1, 3, 5],
+      "escaleraNiveles": {
+        "nivelActual": 1,
+        "reglas": {
+          "umbralSubir": 80,
+          "umbralMantener": 60,
+          "umbralBajar": 40,
+          "semanasParaSubir": 1,
+          "parametrosEvaluacion": ["sesiones_completadas", "series_efectivas"]
+        },
+        "niveles": [
+          {
+            "nivel": 0,
+            "titulo": "Descarga",
+            "esDescarga": true,
+            "factorDescarga": 0.65,
+            "ejercicios": [
+              { "nombreEjercicio": "Nombre EXACTO (existente o de ejerciciosNuevos)", "series": 2, "reps": 8, "pesoKg": 10 }
+            ]
+          },
+          {
+            "nivel": 1,
+            "titulo": "Base",
+            "ejercicios": [
+              { "nombreEjercicio": "Nombre EXACTO (existente o de ejerciciosNuevos)", "series": 3, "reps": 8, "pesoKg": 12 }
+            ]
+          },
+          {
+            "nivel": 2,
+            "titulo": "Progresión",
+            "ejercicios": [
+              { "nombreEjercicio": "Nombre EXACTO (existente o de ejerciciosNuevos)", "series": 4, "reps": 10, "pesoKg": 14 }
+            ]
+          }
+        ]
+      }
     },
     {
       "nombre": "Circuito de piques",
+      "categoria": "aerobico",
       "formato": "circuito",
       "calentamiento": [{ "nombre": "Trote suave", "tiempoSeg": 300 }],
       "ejercicios": ["Nombre EXACTO del ejercicio"],
@@ -183,30 +261,70 @@ ${listaRutinasExistentes(rutinasExistentes, catalogo)}
 </rutinas_existentes>
 
 <instrucciones>
-1. Preguntame lo que necesites antes de armar la rutina: objetivo (fuerza, hipertrofia, resistencia, movilidad), días por semana, tiempo disponible por sesión, y cualquier limitación física. No generes el JSON hasta que te confirme que tenés todo lo necesario.
+1. Preguntame lo que necesites antes de armar la rutina: objetivo (fuerza, hipertrofia, aeróbico, movilidad), tiempo disponible por sesión, cualquier limitación física y si querés incluir escalera de niveles (Nv. 0 Descarga, Nv. 1 Base, Nv. 2, Nv. 3). No generes el JSON hasta que te confirme que tenés todo lo necesario.
 2. ${NOTA_CALENTAMIENTO} La entrada en calor no forma parte de los sets planificados del desarrollo.
-3. Los nombres de ejercicio en el JSON final deben coincidir EXACTO con el catálogo de arriba.
+3. Los nombres de ejercicio en el JSON final deben coincidir EXACTO con el catálogo de arriba (o declararse en "ejerciciosNuevos").
 4. ${NOTA_ANTIDUPLICADO}
 5. ${NOTA_PESO_CORPORAL}
+6. ${NOTA_NIVELES_ENTRENAMIENTO}
 </instrucciones>
 
 <output_requerido>
-Cuando ya tengas todo confirmado, devolvé ÚNICAMENTE un array JSON con esta estructura (sin texto adicional, sin bloques de código extra):
-[
-  {
-    "nombre": "Nombre de la rutina",
-    "formato": "tradicional" | "piramide" | "superserie" | "circuito" | "tabata" | "emom" | "amrap" | "for_time" | "liss" | "pausa_activa",
-    "calentamiento": [{ "nombre": "Movilidad de cadera", "series": 2, "reps": 10, "nota": "por lado" }, { "nombre": "Trote suave", "tiempoSeg": 300 }],
-    "ejercicios": [
-      { "nombre": "Ejercicio de peso corporal", "series": 3, "reps": 10 },
-      { "nombre": "Ejercicio con carga externa", "series": 3, "reps": 10, "pesoKg": 12 }
-    ],
-    "numeroRondas": 8,
-    "tiempoTrabajoSeg": 20,
-    "tiempoDescansoSeg": 10
-  }
-]
-Nota: "ejercicios" para formatos de tiempo (tabata/emom/amrap/for_time/circuito/liss/pausa_activa) puede ser directamente un array de nombres (strings), igual que para formatos de series. Fijate arriba: al ejercicio de peso corporal directamente no se le puso "pesoKg" — así tiene que ser.
+Cuando ya tengas todo confirmado, devolvé ÚNICAMENTE un objeto JSON con esta estructura (sin texto adicional, sin bloques de código extra):
+{
+  "rutinasNuevas": [
+    {
+      "nombre": "Nombre de la rutina",
+      "categoria": "fuerza" | "aerobico" | "pausa_activa" | "movilidad",
+      "formato": "tradicional" | "piramide" | "superserie" | "circuito" | "tabata" | "emom" | "amrap" | "for_time" | "liss" | "pausa_activa",
+      "calentamiento": [{ "nombre": "Movilidad de cadera", "series": 2, "reps": 10, "nota": "por lado" }, { "nombre": "Trote suave", "tiempoSeg": 300 }],
+      "ejercicios": [
+        { "nombre": "Ejercicio de peso corporal", "series": 3, "reps": 10 },
+        { "nombre": "Ejercicio con carga externa", "series": 3, "reps": 10, "pesoKg": 12 }
+      ],
+      "numeroRondas": 8,
+      "tiempoTrabajoSeg": 20,
+      "tiempoDescansoSeg": 10,
+      "escaleraNiveles": {
+        "nivelActual": 1,
+        "reglas": {
+          "umbralSubir": 80,
+          "umbralMantener": 60,
+          "umbralBajar": 40,
+          "semanasParaSubir": 1,
+          "parametrosEvaluacion": ["sesiones_completadas", "series_efectivas"]
+        },
+        "niveles": [
+          {
+            "nivel": 0,
+            "titulo": "Descarga",
+            "esDescarga": true,
+            "factorDescarga": 0.65,
+            "ejercicios": [
+              { "nombreEjercicio": "Ejercicio de peso corporal", "series": 2, "reps": 8 }
+            ]
+          },
+          {
+            "nivel": 1,
+            "titulo": "Base",
+            "ejercicios": [
+              { "nombreEjercicio": "Ejercicio de peso corporal", "series": 3, "reps": 10 }
+            ]
+          },
+          {
+            "nivel": 2,
+            "titulo": "Progresión",
+            "ejercicios": [
+              { "nombreEjercicio": "Ejercicio de peso corporal", "series": 4, "reps": 12 }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "ejerciciosNuevos": []
+}
+Nota: "ejercicios" para formatos de tiempo (tabata/emom/amrap/for_time/circuito/liss/pausa_activa) puede ser directamente un array de nombres (strings), igual que para formatos de series. "escaleraNiveles" es opcional (incluilo cuando quieras que la rutina tenga niveles Nv. 0..N seleccionables en vivo). Fijate arriba: al ejercicio de peso corporal directamente no se le puso "pesoKg" — así tiene que ser.
 </output_requerido>`;
 }
 
@@ -303,29 +421,32 @@ ${ultimoPlanBloqueActivo || "No hay bloque activo: el primer bloque arranca desd
 </ultimo_plan_del_bloque_activo>
 
 <como_funciona_el_plan>
-Un Bloque dura varias semanas. Cada semana tiene un "paso" de progresión (1, 2, 3…). Las rutinas se repiten los mismos días todas las semanas, pero sus números CAMBIAN según las reglas de progresión de cada ejercicio. Si una semana no se puede hacer, la app la repite (mismo paso) y alarga el bloque; el usuario puede adelantar o frenar la progresión y reestructurar los bloques. Por eso el plan tiene que tener la progresión escrita, no solo números fijos.
+Un Bloque dura varias semanas (recomendado 4 semanas / 1 mes) y admite DOS capas complementarias en MateCode 2.0:
+1. Progresión por pasos semanales ("progresion", "minimo", "descargas"): cada semana tiene un paso (1, 2, 3...) y si una semana no sale, se repite el paso.
+2. Doble Nivel estilo Videojuego ("escaleraNiveles" en el Bloque y/o en cada Rutina): desacopla la progresión de las fechas fijas. Cada Rutina tiene Nv. 0 (Descarga) + Nv. 1, 2, 3... que el usuario puede cambiar en vivo el día que entrena, y el Bloque tiene niveles de frecuencia semanal con umbrales multi-% para decidir cada fin de semana si subir, mantener, bajar o hacer Descarga según el cumplimiento real.
 </como_funciona_el_plan>
 
 <instrucciones>
-1. Preguntame el objetivo de este bloque (qué eje de progresión, cuánto tiempo, qué cambia respecto al bloque anterior) y cómo quiero progresar en cada tipo de ejercicio, antes de generar nada.
+1. Preguntame el objetivo de este bloque (qué eje de progresión, cuánto tiempo, si lo organizamos con escaleras de niveles tipo videojuego + progresión por pasos, y qué cambia respecto al bloque anterior) antes de generar nada.
 2. ${NOTA_CONTINUIDAD}
 3. ${NOTA_PROGRESION}
 4. ${NOTA_MINIMOS}
 5. ${NOTA_DESCARGA}
-6. ${NOTA_CALENTAMIENTO}
-7. ${NOTA_ANTIDUPLICADO}
-8. ${NOTA_PESO_CORPORAL}
-9. ${NOTA_REUSO}
-10. El Bloque necesita nombre, fecha límite ("diaFin"), y eje de progresión — "diaInicio" es opcional (si no lo das, arranca hoy). Usá semanas completas (lunes a domingo).
-11. Cada Rutina necesita "diasSemana": los días de la semana en que se repite dentro de este bloque, como números (0=domingo, 1=lunes, 2=martes, 3=miércoles, 4=jueves, 5=viernes, 6=sábado) — preguntame qué días le corresponden a cada una. Si no lo especificás, asumo de lunes a viernes.
-12. Si pido varios Bloques encadenados de una sola vez (ej. "planificame los próximos 3 meses"), cada uno con su propio "diaInicio"/"diaFin" consecutivo (el siguiente arranca el día después de que termina el anterior) y cada uno con su progresión, continuando desde donde terminó el anterior — ver "output_requerido" para el formato con varios.
-13. ANTES del JSON mostrame un resumen por bloque: qué progresa cada ejercicio y cómo (semana 1 → última semana), los mínimos y la descarga, para que yo lo confirme.
+6. ${NOTA_NIVELES_ENTRENAMIENTO}
+7. ${NOTA_CALENTAMIENTO}
+8. ${NOTA_ANTIDUPLICADO}
+9. ${NOTA_PESO_CORPORAL}
+10. ${NOTA_REUSO}
+11. El Bloque necesita nombre, fecha límite ("diaFin"), y eje de progresión — "diaInicio" es opcional (si no lo das, arranca hoy). Usá semanas completas (lunes a domingo).
+12. Cada Rutina necesita "categoria" y "diasSemana": los días de la semana en que se sugiere hacerla (0=domingo, 1=lunes, 2=martes, 3=miércoles, 4=jueves, 5=viernes, 6=sábado) — en el calendario el usuario igual puede cambiar el día o elegir otra rutina en vivo. Si no lo especificás, asumo de lunes a viernes.
+13. Si pido varios Bloques encadenados de una sola vez (ej. "planificame los próximos 3 meses"), cada uno con su propio "diaInicio"/"diaFin" consecutivo (el siguiente arranca el día después de que termina el anterior) y cada uno con su progresión, continuando desde donde terminó el anterior — ver "output_requerido" para el formato con varios.
+14. ANTES del JSON mostrame un resumen por bloque: categorías, niveles (Nv. 0..N y reglas de % si aplica), qué progresa cada ejercicio y cómo, los mínimos y la descarga, para que yo lo confirme.
 </instrucciones>
 
 <output_requerido>
 Cuando ya tengas todo confirmado, devolvé ÚNICAMENTE un objeto JSON con esta estructura (sin texto adicional):
 ${FORMATO_BLOQUE}
-Notas: "ejercicios" para formatos de tiempo (tabata/emom/amrap/for_time/circuito/liss/pausa_activa) puede ser directamente un array de nombres (strings). "ejerciciosNuevos" puede quedar vacío ([]) si no hace falta ninguno. "progresion", "minimo", "progresionGeneral", "progresionTiempo" y "descargas" son opcionales por sintaxis pero OBLIGATORIOS por criterio en los bloques de más de 3 semanas (ver instrucciones).
+Notas: "ejercicios" para formatos de tiempo (tabata/emom/amrap/for_time/circuito/liss/pausa_activa) puede ser directamente un array de nombres (strings). "ejerciciosNuevos" puede quedar vacío ([]) si no hace falta ninguno. "escaleraNiveles" (en bloque y/o rutinas) es opcional por sintaxis — usalo cuando planifiquemos con niveles Nv. 0..N y umbrales de % (acordate de que también podés omitirlo si el JSON queda muy grande y armar cada escalera aparte desde el asistente modular por rutina/bloque). "progresion", "minimo", "progresionGeneral", "progresionTiempo" y "descargas" son opcionales por sintaxis pero OBLIGATORIOS por criterio en los bloques clásicos de más de 3 semanas (ver instrucciones).
 Si pedí varios Bloques a la vez, devolvé un ARRAY de objetos con esta misma estructura (uno por Bloque, en orden): [ { "bloque": {...}, "rutinas": [...], "ejerciciosNuevos": [...] }, { ... } ] — cada uno se crea como un Bloque independiente.
 </output_requerido>`;
 }
@@ -370,6 +491,7 @@ Cuando ya tengas todo confirmado, devolvé ÚNICAMENTE un objeto JSON con esta e
   "rutinasNuevas": [
     {
       "nombre": "Pausa hombros",
+      "categoria": "pausa_activa",
       "formato": "pausa_activa",
       "ejercicios": ["Nombre EXACTO del catálogo de pausa activa"]
     }
@@ -424,12 +546,13 @@ Cada bloque tiene semanas con un "paso" de progresión (1, 2, 3…); las rutinas
 4. ${NOTA_PROGRESION}
 5. ${NOTA_MINIMOS}
 6. ${NOTA_DESCARGA}
-7. ${NOTA_CALENTAMIENTO}
-8. ${NOTA_ANTIDUPLICADO}
-9. ${NOTA_PESO_CORPORAL}
-10. ${NOTA_REUSO}
-11. Usá semanas completas (lunes a domingo) y fechas consecutivas entre bloques. Cada rutina lleva "diasSemana" (0=domingo … 6=sábado).
-12. ANTES del JSON mostrame qué cambia en cada bloque (antes → después) para que yo lo confirme.
+7. ${NOTA_NIVELES_ENTRENAMIENTO}
+8. ${NOTA_CALENTAMIENTO}
+9. ${NOTA_ANTIDUPLICADO}
+10. ${NOTA_PESO_CORPORAL}
+11. ${NOTA_REUSO}
+12. Usá semanas completas (lunes a domingo) y fechas consecutivas entre bloques. Cada rutina lleva "categoria" y "diasSemana" (0=domingo … 6=sábado).
+13. ANTES del JSON mostrame qué cambia en cada bloque (antes → después, incluyendo ajustes de niveles o reglas de % si aplica) para que yo lo confirme.
 </instrucciones>
 
 <output_requerido>

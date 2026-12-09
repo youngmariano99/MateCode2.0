@@ -1,6 +1,14 @@
 import { z } from "zod";
-import { FORMATOS_RUTINA, TIPOS_PROGRESION } from "./rutina.entity";
+import {
+  CATEGORIAS_RUTINA,
+  FORMATOS_RUTINA,
+  TIPOS_PROGRESION,
+} from "./rutina.entity";
 import { EJES_PROGRESION, crearEjercicioSchema } from "./ejercicio.entity";
+import {
+  definicionNivelSchema,
+  reglasTransicionNivelSchema,
+} from "./progresion-niveles.entity";
 
 // ============================================================================
 // Contrato del JSON de "armar Bloque con IA" (Sprint 22) — un solo prompt le
@@ -87,6 +95,18 @@ export type ItemEjercicioEnRutinaJson = z.infer<
   typeof itemEjercicioEnRutinaJsonSchema
 >;
 
+/** Escalera de niveles opcional (Modo Videojuego / RPG) para una Rutina o un Bloque de Entrenamiento. */
+export const escaleraNivelesEntrenamientoSchema = z.object({
+  nivelActual: z.number().int().min(0).default(1),
+  reglas: reglasTransicionNivelSchema.optional(),
+  niveles: z
+    .array(definicionNivelSchema)
+    .min(1, "La escalera de niveles necesita al menos 1 nivel."),
+});
+export type EscaleraNivelesEntrenamientoJson = z.infer<
+  typeof escaleraNivelesEntrenamientoSchema
+>;
+
 /**
  * Una Rutina — si ya existe una PlantillaRutina con este "nombre" EXACTO, se
  * ACTUALIZA con esta definición (nunca se duplica); si no existe, se crea.
@@ -95,6 +115,7 @@ export type ItemEjercicioEnRutinaJson = z.infer<
  */
 export const itemRutinaJsonSchema = z.object({
   nombre: z.string().trim().min(1, "Falta el nombre de la rutina."),
+  categoria: z.enum(CATEGORIAS_RUTINA).optional(),
   formato: z.enum(FORMATOS_RUTINA),
   /** Texto libre, o mejor: una lista de ejercicios con su cantidad (Calentamiento → Desarrollo bien armado). */
   calentamiento: z
@@ -112,6 +133,8 @@ export const itemRutinaJsonSchema = z.object({
   progresionGeneral: z.array(reglaProgresionJsonSchema).optional(),
   /** Rutinas por tiempo/rondas: progresión de "rondas", "tiempo_trabajo" y "tiempo_descanso". */
   progresionTiempo: z.array(reglaProgresionJsonSchema).optional(),
+  /** Escalera de niveles por rutina (Nivel 0 Descarga, Nivel 1 Base, Nivel 2, 3...) seleccionable en vivo al entrenar. */
+  escaleraNiveles: escaleraNivelesEntrenamientoSchema.optional(),
 });
 export type ItemRutinaJson = z.infer<typeof itemRutinaJsonSchema>;
 
@@ -131,6 +154,8 @@ export const itemBloqueJsonSchema = z
         })
       )
       .optional(),
+    /** Escalera de niveles del bloque (frecuencia semanal + nivelRutinaSugerido + umbrales multi-%). */
+    escaleraNiveles: escaleraNivelesEntrenamientoSchema.optional(),
   })
   .refine((v) => v.diaInicio === undefined || v.diaFin >= v.diaInicio, {
     message: "La fecha de fin no puede ser anterior a la de inicio.",
@@ -147,13 +172,42 @@ export type ImportarBloqueCompletoInput = z.input<
   typeof importarBloqueCompletoSchema
 >;
 
-/** Pausas activas: mismo shape de Rutina, sin Bloque — confirmado con el usuario que no llevan fecha ni período. */
+/** Pausas activas / rutinas sueltas: mismo shape de Rutina, sin Bloque — confirmado con el usuario que no llevan fecha ni período. */
 export const importarPausasActivasSchema = z.object({
   rutinasNuevas: z
     .array(itemRutinaJsonSchema)
-    .min(1, "No hay ninguna rutina de pausa activa para crear."),
+    .min(1, "No hay ninguna rutina para crear."),
   ejerciciosNuevos: z.array(itemEjercicioNuevoJsonSchema).default([]),
 });
 export type ImportarPausasActivasInput = z.input<
   typeof importarPausasActivasSchema
 >;
+
+/**
+ * Acepta tanto el objeto estándar `{ rutinasNuevas: [...], ejerciciosNuevos: [] }`
+ * como un array directo de rutinas `[ { nombre, formato, ejercicios, ... } ]`
+ * (para que no falle si la IA devuelve el array sin wrapper).
+ */
+export function normalizarInputRutinasStandalone(items: unknown[]): unknown {
+  if (items.length === 0) return {};
+  const primero = items[0];
+  if (
+    items.length === 1 &&
+    primero &&
+    typeof primero === "object" &&
+    "rutinasNuevas" in primero
+  ) {
+    return primero;
+  }
+  const parecenRutinas = items.every(
+    (it) =>
+      it !== null &&
+      typeof it === "object" &&
+      "nombre" in it &&
+      "ejercicios" in it
+  );
+  if (parecenRutinas) {
+    return { rutinasNuevas: items, ejerciciosNuevos: [] };
+  }
+  return primero ?? {};
+}

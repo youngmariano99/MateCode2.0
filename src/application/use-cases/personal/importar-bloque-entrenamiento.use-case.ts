@@ -5,10 +5,13 @@ import { ErrorDominio } from "../../../domain/errores/error-base";
 import {
   importarBloqueCompletoSchema,
   importarPausasActivasSchema,
+  normalizarInputRutinasStandalone,
+  type EscaleraNivelesEntrenamientoJson,
   type ItemRutinaJson,
   type ItemEjercicioNuevoJson,
   type ReglaProgresionJson,
 } from "../../../domain/entidades/planificacion-entrenamiento.entity";
+import { PRESETS_REGLAS_NIVEL } from "../../../domain/entidades/progresion-niveles.entity";
 import {
   tipoEstructuraDeFormato,
   type BloqueEntrenamiento,
@@ -26,6 +29,7 @@ import { registrarHistorialPersonal } from "../../servicios/registrar-historial-
 import { GestionarEjerciciosUseCase } from "./gestionar-ejercicios.use-case";
 import { GestionarPlantillasRutinaUseCase } from "./gestionar-plantillas-rutina.use-case";
 import { GestionarBloquesUseCase } from "./gestionar-bloques.use-case";
+import { GestionarProgresionNivelesUseCase } from "./gestionar-progresion-niveles.use-case";
 import { catalogoInfo } from "./gestionar-progresion-bloque.use-case";
 
 function mensajeDeIssues(
@@ -79,6 +83,97 @@ export class ImportarBloqueEntrenamientoUseCase {
   private readonly ejercicios = new GestionarEjerciciosUseCase();
   private readonly plantillas = new GestionarPlantillasRutinaUseCase();
   private readonly bloques = new GestionarBloquesUseCase();
+  private readonly progresionNiveles = new GestionarProgresionNivelesUseCase();
+
+  private async guardarEscaleraRutina(
+    rutinaId: string,
+    nombreRutina: string,
+    escalera: EscaleraNivelesEntrenamientoJson
+  ): Promise<string | undefined> {
+    const catalogo = await db.catalogo_ejercicio.toArray();
+    const idPorNombre = new Map(
+      catalogo.map((e) => [normalizar(e.nombre), e.id])
+    );
+    const permiteCargaPorId = new Map(
+      catalogo.map((e) => [e.id, e.permiteCarga])
+    );
+
+    const nivelesResueltos = escalera.niveles.map((n) => ({
+      ...n,
+      ejercicios: n.ejercicios?.map((ej) => {
+        const ejercicioId =
+          ej.ejercicioId ??
+          (ej.nombreEjercicio
+            ? idPorNombre.get(normalizar(ej.nombreEjercicio))
+            : undefined);
+        const permiteCarga = ejercicioId
+          ? (permiteCargaPorId.get(ejercicioId) ?? true)
+          : true;
+        return {
+          ...ej,
+          ejercicioId,
+          pesoKg: permiteCarga ? ej.pesoKg : undefined,
+        };
+      }),
+    }));
+
+    const res = await this.progresionNiveles.guardarEscalera({
+      entidadTipo: "rutina",
+      entidadId: rutinaId,
+      nombre: nombreRutina,
+      nivelActual: escalera.nivelActual,
+      reglas: escalera.reglas ?? {
+        ...PRESETS_REGLAS_NIVEL.estandar.reglas,
+        parametrosEvaluacion: ["sesiones_completadas", "series_efectivas"],
+      },
+      niveles: nivelesResueltos,
+    });
+    if (!res.ok) {
+      return `Rutina "${nombreRutina}": no se pudo guardar la escalera de niveles (${res.error!.mensaje}).`;
+    }
+    return undefined;
+  }
+
+  private async guardarEscaleraBloque(
+    bloqueId: string,
+    nombreBloque: string,
+    escalera: EscaleraNivelesEntrenamientoJson
+  ): Promise<string | undefined> {
+    const plantillas = await db.plantilla_rutina
+      .filter((p) => !p.eliminado)
+      .toArray();
+    const idPorNombre = new Map(
+      plantillas.map((p) => [normalizar(p.nombre), p.id])
+    );
+
+    const nivelesResueltos = escalera.niveles.map((n) => ({
+      ...n,
+      rutinas: n.rutinas?.map((r) => ({
+        ...r,
+        plantillaId:
+          r.plantillaId ??
+          (r.nombreRutina
+            ? idPorNombre.get(normalizar(r.nombreRutina))
+            : undefined),
+      })),
+    }));
+
+    const res = await this.progresionNiveles.guardarEscalera({
+      entidadTipo: "bloque_entrenamiento",
+      entidadId: bloqueId,
+      nombre: nombreBloque,
+      nivelActual: escalera.nivelActual,
+      reglas: escalera.reglas ?? {
+        ...PRESETS_REGLAS_NIVEL.estandar.reglas,
+        parametrosEvaluacion: ["sesiones_completadas", "series_efectivas"],
+      },
+      niveles: nivelesResueltos,
+    });
+    if (!res.ok) {
+      return `Bloque "${nombreBloque}": no se pudo guardar la escalera de niveles (${res.error!.mensaje}).`;
+    }
+    return undefined;
+  }
 
   private async resolverOCrearEjercicio(
     nombre: string,
@@ -338,6 +433,7 @@ export class ImportarBloqueEntrenamientoUseCase {
       await this.congelarEnBloques(existente);
       const res = await this.plantillas.ajustarPlantilla({
         id: existente.id,
+        categoria: item.categoria,
         formato: item.formato,
         tipoEstructura,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -352,11 +448,20 @@ export class ImportarBloqueEntrenamientoUseCase {
           error: `Rutina "${item.nombre}": ${res.error!.mensaje}`,
         };
       }
+      if (item.escaleraNiveles) {
+        const avisoEsc = await this.guardarEscaleraRutina(
+          existente.id,
+          item.nombre,
+          item.escaleraNiveles
+        );
+        if (avisoEsc) avisos.push(avisoEsc);
+      }
       return { ...base, id: existente.id };
     }
 
     const res = await this.plantillas.crearPlantilla({
       nombre: item.nombre,
+      categoria: item.categoria,
       formato: item.formato,
       tipoEstructura,
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -370,6 +475,14 @@ export class ImportarBloqueEntrenamientoUseCase {
         ...base,
         error: `Rutina "${item.nombre}": ${res.error!.mensaje}`,
       };
+    }
+    if (item.escaleraNiveles) {
+      const avisoEsc = await this.guardarEscaleraRutina(
+        res.valor,
+        item.nombre,
+        item.escaleraNiveles
+      );
+      if (avisoEsc) avisos.push(avisoEsc);
     }
     return { ...base, id: res.valor };
   }
@@ -470,6 +583,14 @@ export class ImportarBloqueEntrenamientoUseCase {
           rutinasProgramadas: programadas,
           descargas: b.descargas,
         });
+        if (b.escaleraNiveles) {
+          const avisoEsc = await this.guardarEscaleraBloque(
+            existente.id,
+            b.nombre,
+            b.escaleraNiveles
+          );
+          if (avisoEsc) avisosTotales.push(avisoEsc);
+        }
         resultados.push(
           `"${b.nombre}" reemplazado (${programadas.length} rutina(s))` +
             (errores.length > 0 ? ` — Con errores: ${errores.join(" — ")}` : "")
@@ -493,6 +614,14 @@ export class ImportarBloqueEntrenamientoUseCase {
           `Bloque "${b.nombre}": ${resBloque.error!.mensaje}`
         );
         continue;
+      }
+      if (b.escaleraNiveles) {
+        const avisoEsc = await this.guardarEscaleraBloque(
+          resBloque.valor,
+          b.nombre,
+          b.escaleraNiveles
+        );
+        if (avisoEsc) avisosTotales.push(avisoEsc);
       }
 
       resultados.push(
@@ -577,7 +706,9 @@ export class ImportarBloqueEntrenamientoUseCase {
   public async importarPausasActivas(
     items: unknown[]
   ): Promise<Resultado<string>> {
-    const parsed = importarPausasActivasSchema.safeParse(items[0] ?? {});
+    const parsed = importarPausasActivasSchema.safeParse(
+      normalizarInputRutinasStandalone(items)
+    );
     if (!parsed.success) {
       return Resultado.falla(
         new ErrorDominio(
@@ -588,11 +719,13 @@ export class ImportarBloqueEntrenamientoUseCase {
 
     let creadas = 0;
     const errores: string[] = [];
+    const avisos: string[] = [];
     for (const r of parsed.data.rutinasNuevas) {
       const res = await this.resolverOCrearRutina(
         r,
         parsed.data.ejerciciosNuevos
       );
+      avisos.push(...res.avisos);
       if (res.id) creadas++;
       else errores.push(res.error!);
     }
@@ -607,7 +740,8 @@ export class ImportarBloqueEntrenamientoUseCase {
       );
     }
     return Resultado.exito(
-      `${creadas} rutina(s) de pausa activa creada(s)/actualizada(s).` +
+      `${creadas} rutina(s) creada(s)/actualizada(s).` +
+        (avisos.length > 0 ? ` Ojo: ${[...new Set(avisos)].join(" | ")}` : "") +
         (errores.length > 0 ? ` Con errores: ${errores.join(" — ")}` : "")
     );
   }

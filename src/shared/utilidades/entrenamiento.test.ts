@@ -17,6 +17,11 @@ import {
   obtenerDiaTareaHoy,
   sumarDias,
 } from "../../domain/entidades/personal.entity";
+import {
+  generarPromptBloqueCompleto,
+  generarPromptReestructurar,
+  generarPromptRutina,
+} from "../../domain/prompts/generar-prompt-entrenamiento";
 
 const bloques = new GestionarBloquesUseCase();
 const plantillas = new GestionarPlantillasRutinaUseCase();
@@ -764,5 +769,255 @@ describe("Entrenamiento: pausas activas — solo Rutinas, nunca un Bloque (Sprin
       .first();
     assert.ok(rutina);
     assert.strictEqual(rutina?.formato, "pausa_activa");
+  });
+});
+
+describe("Entrenamiento: import JSON con categoria y escaleraNiveles (Modo Videojuego)", () => {
+  beforeEach(async () => {
+    await db.bloque_entrenamiento.clear();
+    await db.plantilla_rutina.clear();
+    await db.catalogo_ejercicio.clear();
+    await db.progresion_niveles.clear();
+    await db.catalogo_ejercicio.bulkAdd([
+      {
+        id: "cej_flexiones",
+        patron: "empuje",
+        nombre: "Flexiones",
+        tipoConteo: "repes",
+        modoConteo: "global",
+        equipamiento: [],
+        esPausaActiva: false,
+        esNeat: false,
+        permiteCarga: false,
+        niveles: [],
+        creadoEn: Date.now(),
+      },
+      {
+        id: "cej_press",
+        patron: "empuje",
+        nombre: "Press con mancuernas",
+        tipoConteo: "repes",
+        modoConteo: "global",
+        equipamiento: ["mancuernas"],
+        esPausaActiva: false,
+        esNeat: false,
+        permiteCarga: true,
+        niveles: [],
+        creadoEn: Date.now(),
+      },
+    ]);
+  });
+
+  test("importarBloqueCompleto persiste categoria y escaleraNiveles de rutina y bloque resolviendo IDs", async () => {
+    const res = await importarBloque.importarBloqueCompleto([
+      {
+        bloque: {
+          nombre: "Bloque RPG Fuerza",
+          diaInicio: "2026-04-06",
+          diaFin: "2026-05-03",
+          ejeProgresionDefault: "volumen",
+          escaleraNiveles: {
+            nivelActual: 1,
+            reglas: {
+              umbralSubir: 80,
+              umbralMantener: 60,
+              umbralBajar: 40,
+              semanasParaSubir: 2,
+              parametrosEvaluacion: [
+                "sesiones_completadas",
+                "series_efectivas",
+              ],
+            },
+            niveles: [
+              {
+                nivel: 0,
+                titulo: "Descarga",
+                esDescarga: true,
+                rutinas: [
+                  {
+                    nombreRutina: "Empuje RPG",
+                    diasSemana: [1, 4],
+                    nivelRutinaSugerido: 0,
+                  },
+                ],
+              },
+              {
+                nivel: 1,
+                titulo: "Base",
+                rutinas: [
+                  {
+                    nombreRutina: "Empuje RPG",
+                    diasSemana: [1, 3, 5],
+                    nivelRutinaSugerido: 1,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        rutinas: [
+          {
+            nombre: "Empuje RPG",
+            categoria: "fuerza",
+            formato: "tradicional",
+            calentamiento: [
+              { nombre: "Flexiones", series: 1, reps: 5, nota: "suave" },
+            ],
+            ejercicios: [
+              { nombre: "Flexiones", series: 3, reps: 10 },
+              {
+                nombre: "Press con mancuernas",
+                series: 3,
+                reps: 8,
+                pesoKg: 10,
+              },
+            ],
+            diasSemana: [1, 3, 5],
+            escaleraNiveles: {
+              nivelActual: 1,
+              niveles: [
+                {
+                  nivel: 0,
+                  titulo: "Descarga",
+                  esDescarga: true,
+                  factorDescarga: 0.65,
+                  ejercicios: [
+                    {
+                      nombreEjercicio: "Flexiones",
+                      series: 2,
+                      reps: 6,
+                      pesoKg: 99,
+                    },
+                    {
+                      nombreEjercicio: "Press con mancuernas",
+                      series: 2,
+                      reps: 8,
+                      pesoKg: 8,
+                    },
+                  ],
+                },
+                {
+                  nivel: 1,
+                  titulo: "Base",
+                  ejercicios: [
+                    { nombreEjercicio: "Flexiones", series: 3, reps: 10 },
+                    {
+                      nombreEjercicio: "Press con mancuernas",
+                      series: 3,
+                      reps: 8,
+                      pesoKg: 10,
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+        ejerciciosNuevos: [],
+      },
+    ]);
+
+    assert.strictEqual(res.ok, true, res.ok ? "" : res.error!.mensaje);
+
+    const rutina = await db.plantilla_rutina
+      .filter((p) => p.nombre === "Empuje RPG")
+      .first();
+    assert.ok(rutina);
+    assert.strictEqual(rutina.categoria, "fuerza");
+
+    const bloque = await db.bloque_entrenamiento
+      .filter((b) => b.nombre === "Bloque RPG Fuerza")
+      .first();
+    assert.ok(bloque);
+
+    const escaleraRutina = await db.progresion_niveles
+      .where("entidadId")
+      .equals(rutina.id)
+      .first();
+    assert.ok(escaleraRutina, "debe guardar escaleraNiveles de la rutina");
+    assert.strictEqual(escaleraRutina.entidadTipo, "rutina");
+    assert.strictEqual(escaleraRutina.niveles.length, 2);
+    assert.strictEqual(
+      escaleraRutina.niveles[0].ejercicios?.[0].ejercicioId,
+      "cej_flexiones"
+    );
+    assert.strictEqual(
+      escaleraRutina.niveles[0].ejercicios?.[0].pesoKg,
+      undefined,
+      "peso corporal nunca guarda pesoKg en escaleraNiveles"
+    );
+    assert.strictEqual(
+      escaleraRutina.niveles[0].ejercicios?.[1].ejercicioId,
+      "cej_press"
+    );
+    assert.strictEqual(escaleraRutina.niveles[0].ejercicios?.[1].pesoKg, 8);
+
+    const escaleraBloque = await db.progresion_niveles
+      .where("entidadId")
+      .equals(bloque.id)
+      .first();
+    assert.ok(escaleraBloque, "debe guardar escaleraNiveles del bloque");
+    assert.strictEqual(escaleraBloque.entidadTipo, "bloque_entrenamiento");
+    assert.strictEqual(escaleraBloque.reglas.semanasParaSubir, 2);
+    assert.strictEqual(
+      escaleraBloque.niveles[1].rutinas?.[0].plantillaId,
+      rutina.id
+    );
+  });
+
+  test("importarPausasActivas acepta array directo de rutinas standalone con categoria y escaleraNiveles", async () => {
+    const res = await importarBloque.importarPausasActivas([
+      {
+        nombre: "Cardio Circuito",
+        categoria: "aerobico",
+        formato: "circuito",
+        ejercicios: ["Flexiones"],
+        numeroRondas: 4,
+        escaleraNiveles: {
+          nivelActual: 1,
+          niveles: [
+            {
+              nivel: 0,
+              titulo: "Descarga",
+              esDescarga: true,
+              numeroRondas: 2,
+            },
+            {
+              nivel: 1,
+              titulo: "Base",
+              numeroRondas: 4,
+            },
+          ],
+        },
+      },
+    ]);
+    assert.strictEqual(res.ok, true, res.ok ? "" : res.error!.mensaje);
+
+    const rutina = await db.plantilla_rutina
+      .filter((p) => p.nombre === "Cardio Circuito")
+      .first();
+    assert.ok(rutina);
+    assert.strictEqual(rutina.categoria, "aerobico");
+
+    const escalera = await db.progresion_niveles
+      .where("entidadId")
+      .equals(rutina.id)
+      .first();
+    assert.ok(escalera);
+    assert.strictEqual(escalera.niveles.length, 2);
+  });
+
+  test("prompts principales de entrenamiento incluyen escaleraNiveles, categoria y reglas multi-%", () => {
+    const promptRutina = generarPromptRutina([], [], []);
+    const promptBloque = generarPromptBloqueCompleto([], [], [], [], "");
+    const promptReest = generarPromptReestructurar([], [], "", "");
+
+    for (const p of [promptRutina, promptBloque, promptReest]) {
+      assert.ok(p.includes('"escaleraNiveles"'));
+      assert.ok(p.includes('"categoria"'));
+      assert.ok(p.includes('"umbralSubir"'));
+      assert.ok(p.includes('"parametrosEvaluacion"'));
+    }
+    assert.ok(promptRutina.includes('"rutinasNuevas"'));
   });
 });

@@ -2,9 +2,12 @@ import React from "react";
 import {
   importarBloqueCompletoSchema,
   importarPausasActivasSchema,
+  normalizarInputRutinasStandalone,
+  type EscaleraNivelesEntrenamientoJson,
   type ItemRutinaJson,
   type ItemEjercicioNuevoJson,
 } from "../../../../domain/entidades/planificacion-entrenamiento.entity";
+import { ETIQUETA_CATEGORIA_RUTINA } from "../../../../domain/entidades/rutina.entity";
 
 /**
  * Resúmenes legibles del JSON combinado de Entrenamiento (Sprint 21) — se
@@ -62,15 +65,45 @@ function textoDias(diasSemana?: number[]): string {
     .join("")}`;
 }
 
+const ResumenEscalera: React.FC<{
+  escalera: EscaleraNivelesEntrenamientoJson;
+  nivel: number;
+}> = ({ escalera, nivel }) => {
+  const ordenados = [...escalera.niveles].sort((a, b) => a.nivel - b.nivel);
+  const etiquetas = ordenados
+    .map((n) => `Nv.${n.nivel}${n.esDescarga ? " (Descarga)" : ""}`)
+    .join(" → ");
+  const subir = escalera.reglas?.umbralSubir ?? 80;
+  return (
+    <Fila nivel={nivel}>
+      <span className="font-semibold text-sky-400">
+        🎮 Escalera ({ordenados.length} niveles · arranca Nv.
+        {escalera.nivelActual}):
+      </span>{" "}
+      {etiquetas} · subir ≥{subir}%
+    </Fila>
+  );
+};
+
 const ResumenRutina: React.FC<{ r: ItemRutinaJson; nivel: number }> = ({
   r,
   nivel,
 }) => (
-  <Fila nivel={nivel}>
-    <span className="font-bold text-zinc-100">{r.nombre}</span> ({r.formato}) —{" "}
-    {textoEjercicios(r.ejercicios)}
-    {textoDias(r.diasSemana)}
-  </Fila>
+  <>
+    <Fila nivel={nivel}>
+      <span className="font-bold text-zinc-100">{r.nombre}</span>{" "}
+      {r.categoria && (
+        <span className="text-emerald-400">
+          [{ETIQUETA_CATEGORIA_RUTINA[r.categoria]}]{" "}
+        </span>
+      )}
+      ({r.formato}) — {textoEjercicios(r.ejercicios)}
+      {textoDias(r.diasSemana)}
+    </Fila>
+    {r.escaleraNiveles && (
+      <ResumenEscalera escalera={r.escaleraNiveles} nivel={nivel + 1} />
+    )}
+  </>
 );
 
 const ResumenEjercicioNuevo: React.FC<{
@@ -111,6 +144,12 @@ export function resumenBloqueCompleto(items: unknown[]): React.ReactNode {
               — {parsed.bloque.diaInicio ?? "hoy"} → {parsed.bloque.diaFin} ·
               eje: {parsed.bloque.ejeProgresionDefault}
             </Fila>
+            {parsed.bloque.escaleraNiveles && (
+              <ResumenEscalera
+                escalera={parsed.bloque.escaleraNiveles}
+                nivel={1}
+              />
+            )}
             {parsed.rutinas.map((r, i) => (
               <ResumenRutina key={i} r={r} nivel={1} />
             ))}
@@ -132,7 +171,9 @@ function resumenRutinasSinBloque(
   items: unknown[],
   notaFinal: string
 ): React.ReactNode {
-  const parsed = importarPausasActivasSchema.safeParse(items[0] ?? {});
+  const parsed = importarPausasActivasSchema.safeParse(
+    normalizarInputRutinasStandalone(items)
+  );
   if (!parsed.success) throw new Error(mensajeDeIssues(parsed.error.issues));
   return (
     <div className="flex flex-col gap-1">
