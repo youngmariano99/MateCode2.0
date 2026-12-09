@@ -172,7 +172,7 @@ export const SprintKanbanBoard: React.FC<SprintKanbanBoardProps> = ({
             return (
               <div
                 key={col.key}
-                className="flex min-h-[500px] flex-col rounded-xl border border-zinc-900 bg-zinc-950/20 p-3"
+                className="flex min-h-[160px] flex-col rounded-xl border border-zinc-900 bg-zinc-950/20 p-3 xl:min-h-[500px]"
               >
                 {/* Column Header */}
                 <div className="mb-3 flex items-center justify-between border-b border-zinc-900 pb-2">
@@ -235,7 +235,7 @@ export const SprintKanbanBoard: React.FC<SprintKanbanBoardProps> = ({
                                       "prev"
                                     )
                                   }
-                                  className="rounded border border-zinc-800 bg-zinc-900 px-1 font-mono text-[8px] text-zinc-400 hover:text-zinc-200"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-800 bg-zinc-900 font-mono text-xs text-zinc-400 hover:text-zinc-200 sm:h-6 sm:w-6 sm:text-[10px]"
                                   title="Mover columna anterior"
                                 >
                                   ◀
@@ -250,7 +250,7 @@ export const SprintKanbanBoard: React.FC<SprintKanbanBoardProps> = ({
                                       "next"
                                     )
                                   }
-                                  className="rounded border border-zinc-800 bg-zinc-900 px-1 font-mono text-[8px] text-zinc-400 hover:text-zinc-200"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-800 bg-zinc-900 font-mono text-xs text-zinc-400 hover:text-zinc-200 sm:h-6 sm:w-6 sm:text-[10px]"
                                   title="Mover columna siguiente"
                                 >
                                   ▶

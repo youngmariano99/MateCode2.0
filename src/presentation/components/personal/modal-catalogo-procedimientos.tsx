@@ -564,7 +564,7 @@ export const ModalCatalogoProcedimientos: React.FC<
                   value={busqueda}
                   onChange={(e) => setBusqueda(e.target.value)}
                   placeholder="Buscar procedimiento por título o paso..."
-                  className="min-w-[220px] flex-1 rounded-xl border border-[#2A2A2E] bg-[#141418] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/50"
+                  className="w-full min-w-0 flex-1 rounded-xl border border-[#2A2A2E] bg-[#141418] px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/50 sm:min-w-[220px]"
                 />
 
                 <select

@@ -5,6 +5,7 @@ interface FieldWrapperProps {
   label?: string;
   descripcion?: string;
   error?: string;
+  className?: string;
   children: React.ReactNode;
 }
 
@@ -12,9 +13,10 @@ export const FieldWrapper: React.FC<FieldWrapperProps> = ({
   label,
   descripcion,
   error,
+  className = "",
   children,
 }) => (
-  <div className="flex w-full min-w-0 flex-col gap-1.5">
+  <div className={`flex w-full min-w-0 flex-col gap-1.5 ${className}`}>
     {label && (
       <label className="truncate text-xs font-semibold tracking-wider text-zinc-400 uppercase">
         {label}
@@ -33,6 +35,7 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   descripcion?: string;
   error?: string;
   icono?: React.ReactNode;
+  wrapperClassName?: string;
 }
 
 export const Input: React.FC<InputProps> = ({
@@ -40,6 +43,7 @@ export const Input: React.FC<InputProps> = ({
   descripcion,
   error,
   icono,
+  wrapperClassName = "",
   className = "",
   ...props
 }) => {
@@ -47,7 +51,12 @@ export const Input: React.FC<InputProps> = ({
     "w-full min-w-0 bg-zinc-950 border border-zinc-800 focus:border-[#10B981] focus:ring-1 focus:ring-[#10B981]/50 rounded-xl px-4 py-2.5 text-zinc-100 placeholder-zinc-600 focus:outline-none transition-all text-sm disabled:opacity-50 disabled:pointer-events-none";
 
   return (
-    <FieldWrapper label={label} descripcion={descripcion} error={error}>
+    <FieldWrapper
+      label={label}
+      descripcion={descripcion}
+      error={error}
+      className={wrapperClassName}
+    >
       <div className="relative w-full min-w-0">
         {icono && (
           <div className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-zinc-500">

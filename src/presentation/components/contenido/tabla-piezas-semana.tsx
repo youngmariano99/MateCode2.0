@@ -53,7 +53,7 @@ export const TablaPiezasSemana: React.FC<{ cicloId: string }> = ({
                 : " · sin guion"}
             </span>
           </span>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {ETAPAS_CINTA.map((etapa) => (
               <CampoFecha
                 key={etapa}

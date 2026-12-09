@@ -45,34 +45,38 @@ export const Dialog: React.FC<DialogProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div className="absolute inset-0" onClick={onClose} />
 
       <div
+        role="dialog"
+        aria-modal="true"
         className={`relative w-full ${
           maxWClass[maxWidth]
-        } animate-in fade-in zoom-in-95 z-10 overflow-hidden rounded-3xl border border-[#2A2A2E] bg-[#18181B] shadow-2xl duration-200`}
+        } animate-in fade-in slide-in-from-bottom-4 sm:zoom-in-95 z-10 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-3xl border border-[#2A2A2E] bg-[#18181B] shadow-2xl duration-200 sm:rounded-3xl`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[#2A2A2E] bg-[#111113]/30 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#2A2A2E] bg-[#111113]/40 px-4 py-3.5 sm:px-6 sm:py-4">
           {titulo ? (
-            <h3 className="min-w-0 flex-1 pr-2 text-lg font-bold break-words text-zinc-100">
+            <h3 className="min-w-0 flex-1 pr-2 text-base font-bold break-words text-zinc-100 sm:text-lg">
               {titulo}
             </h3>
           ) : (
             <div />
           )}
           <button
+            type="button"
             onClick={onClose}
-            className="shrink-0 rounded-lg p-1 text-zinc-500 transition-all hover:text-zinc-300 focus:outline-none"
+            aria-label="Cerrar"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-all hover:bg-zinc-800/80 hover:text-zinc-200 focus:outline-none"
           >
             <Close className="h-5 w-5" />
           </button>
         </div>
-        <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-6">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {children}
         </div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#2A2A2E] bg-[#111113]/30 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="pb-safe flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#2A2A2E] bg-[#111113]/40 px-4 py-3 sm:px-6 sm:py-4">
             {footer}
           </div>
         )}
@@ -120,26 +124,32 @@ export const Drawer: React.FC<DrawerProps> = ({
       <div className="absolute inset-0" onClick={onClose} />
 
       <div
-        className={`absolute top-0 bottom-0 z-10 flex w-full max-w-md flex-col justify-between border-[#2A2A2E] bg-[#18181B] shadow-2xl ${posClass}`}
+        role="dialog"
+        aria-modal="true"
+        className={`pt-safe pb-safe absolute top-0 bottom-0 z-10 flex w-full max-w-md flex-col justify-between border-[#2A2A2E] bg-[#18181B] shadow-2xl ${posClass}`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-[#2A2A2E] bg-[#111113]/30 px-4 py-4 sm:px-6 sm:py-5">
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#2A2A2E] bg-[#111113]/40 px-4 py-3.5 sm:px-6 sm:py-4">
           {titulo ? (
-            <h3 className="min-w-0 flex-1 pr-2 text-lg font-bold break-words text-zinc-100">
+            <h3 className="min-w-0 flex-1 pr-2 text-base font-bold break-words text-zinc-100 sm:text-lg">
               {titulo}
             </h3>
           ) : (
             <div />
           )}
           <button
+            type="button"
             onClick={onClose}
-            className="shrink-0 rounded-lg p-1 text-zinc-500 transition-all hover:text-zinc-300 focus:outline-none"
+            aria-label="Cerrar panel"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-all hover:bg-zinc-800/80 hover:text-zinc-200 focus:outline-none"
           >
             <Close className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {children}
+        </div>
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#2A2A2E] bg-[#111113]/30 px-4 py-3.5 sm:px-6 sm:py-4">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#2A2A2E] bg-[#111113]/40 px-4 py-3 sm:px-6 sm:py-4">
             {footer}
           </div>
         )}

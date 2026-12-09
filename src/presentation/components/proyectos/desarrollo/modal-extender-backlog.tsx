@@ -68,8 +68,8 @@ export const ModalExtenderBacklog: React.FC<ModalExtenderBacklogProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm duration-200">
-      <div className="flex max-h-[85vh] w-[650px] flex-col overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 p-6 font-mono shadow-2xl">
+    <div className="animate-in fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm duration-200 sm:items-center sm:p-4">
+      <div className="flex max-h-[92dvh] w-full max-w-[650px] flex-col overflow-hidden rounded-t-2xl border border-zinc-800 bg-zinc-950 p-4 font-mono shadow-2xl sm:rounded-xl sm:p-6">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-900 pb-3">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 animate-pulse rounded-full bg-sky-500" />
@@ -86,7 +86,7 @@ export const ModalExtenderBacklog: React.FC<ModalExtenderBacklogProps> = ({
         </div>
 
         {/* Modal Tabs Header */}
-        <div className="mb-4 flex gap-1 border-b border-zinc-900 pb-2">
+        <div className="no-scrollbar mb-4 flex gap-1 overflow-x-auto border-b border-zinc-900 pb-2">
           {[
             { id: "ia", label: "Importar con IA (Recomendado)" },
             { id: "sprint", label: "Crear Sprint Manual" },

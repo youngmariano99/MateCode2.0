@@ -68,4 +68,5 @@ export const Icono = {
   ArrowLeft: Lucide.ArrowLeft,
   Pin: Lucide.Pin,
   FolderPlus: Lucide.FolderPlus,
+  Smartphone: Lucide.Smartphone,
 };

@@ -17,6 +17,7 @@ interface SelectProps extends Omit<
   options: Option[];
   onChange?: (value: string) => void;
   value?: string;
+  wrapperClassName?: string;
 }
 
 export const Select: React.FC<SelectProps> = ({
@@ -26,6 +27,7 @@ export const Select: React.FC<SelectProps> = ({
   options,
   onChange,
   value,
+  wrapperClassName = "",
   className = "",
   ...props
 }) => {
@@ -36,7 +38,12 @@ export const Select: React.FC<SelectProps> = ({
   };
 
   return (
-    <FieldWrapper label={label} descripcion={descripcion} error={error}>
+    <FieldWrapper
+      label={label}
+      descripcion={descripcion}
+      error={error}
+      className={wrapperClassName}
+    >
       <div className="relative w-full">
         <select
           value={value}
@@ -137,7 +144,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                         e.stopPropagation();
                         handleToggleOption(val);
                       }}
-                      className="text-zinc-500 hover:text-zinc-300 focus:outline-none"
+                      aria-label={`Quitar ${optLabel}`}
+                      className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200 focus:outline-none"
                     >
                       <CloseIcon className="h-3 w-3" />
                     </button>

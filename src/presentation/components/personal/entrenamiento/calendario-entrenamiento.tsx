@@ -68,6 +68,8 @@ export const CalendarioEntrenamiento: React.FC = () => {
   const [cambiandoFechaRegId, setCambiandoFechaRegId] = useState<string | null>(
     null
   );
+  const [diaMovilManual, setDiaMovilManual] = useState<string | null>(null);
+  const [verSemanaCompletaMovil, setVerSemanaCompletaMovil] = useState(false);
   const [detalleModal, setDetalleModal] = useState<{
     plantillaId: string;
     dia: string;
@@ -79,6 +81,14 @@ export const CalendarioEntrenamiento: React.FC = () => {
     [ancla]
   );
   const fin = diasSemana[6];
+
+  const diaMovilActivo = useMemo(() => {
+    if (diaMovilManual && diasSemana.includes(diaMovilManual)) {
+      return diaMovilManual;
+    }
+    if (diasSemana.includes(hoy)) return hoy;
+    return diasSemana[0];
+  }, [diaMovilManual, diasSemana, hoy]);
 
   const bloqueActivo = useLiveQuery(
     () =>
@@ -346,9 +356,73 @@ export const CalendarioEntrenamiento: React.FC = () => {
         </div>
       )}
 
-      {/* Grilla de los 7 días de la semana */}
-      <div className="grid grid-cols-1 gap-2 overflow-x-auto sm:grid-cols-7">
+      {/* Selector táctil por día en celular/tablet (< lg) — muestra Hoy directo sin scrollear */}
+      <div className="flex flex-col gap-2 lg:hidden">
+        <div className="grid grid-cols-7 gap-1">
+          {diasSemana.map((dia) => {
+            const esHoy = dia === hoy;
+            const activo = !verSemanaCompletaMovil && dia === diaMovilActivo;
+            const tieneRecomendada =
+              bloqueActivo &&
+              rutinasDelDia(bloqueActivo, dia).some((r) =>
+                pasaFiltro(r.plantillaId)
+              );
+            const tieneHecha = registros.some(
+              (reg) => reg.diaTarea === dia && pasaFiltro(reg.plantillaId)
+            );
+            const letra = NOMBRES_DIA[
+              new Date(`${dia}T00:00:00Z`).getUTCDay()
+            ].slice(0, 1);
+            const numDia = dia.slice(8, 10);
+            return (
+              <button
+                key={dia}
+                type="button"
+                onClick={() => {
+                  setDiaMovilManual(dia);
+                  setVerSemanaCompletaMovil(false);
+                }}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl border py-1.5 text-xs font-bold transition-all ${
+                  activo
+                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-300"
+                    : esHoy
+                      ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-400"
+                      : "border-[#2A2A2E] bg-[#18181B] text-zinc-400"
+                }`}
+              >
+                <span className="text-[10px] uppercase">{letra}</span>
+                <span>{numDia}</span>
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    tieneHecha
+                      ? "bg-emerald-400"
+                      : tieneRecomendada
+                        ? "bg-sky-400"
+                        : "bg-transparent"
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setVerSemanaCompletaMovil((v) => !v)}
+            className="text-[11px] font-semibold text-zinc-400 hover:text-zinc-200"
+          >
+            {verSemanaCompletaMovil
+              ? "Ver solo el día seleccionado"
+              : "Ver los 7 días de la semana"}
+          </button>
+        </div>
+      </div>
+
+      {/* Grilla de los 7 días de la semana (en < lg muestra el día elegido o los 7 apilados) */}
+      <div className="grid grid-cols-1 gap-2 lg:grid-cols-7">
         {diasSemana.map((dia) => {
+          const ocultoEnMovil =
+            !verSemanaCompletaMovil && dia !== diaMovilActivo;
           const esHoy = dia === hoy;
           const esPasado = dia < hoy;
           const recomendadas = (
@@ -369,7 +443,9 @@ export const CalendarioEntrenamiento: React.FC = () => {
           return (
             <div
               key={dia}
-              className={`flex min-w-[155px] flex-col justify-between gap-2 rounded-xl border p-2.5 ${
+              className={`${
+                ocultoEnMovil ? "hidden lg:flex" : "flex"
+              } min-w-0 flex-col justify-between gap-2 rounded-xl border p-3 lg:p-2.5 ${
                 esHoy
                   ? "border-emerald-500/40 bg-emerald-500/5"
                   : "border-[#2A2A2E] bg-[#18181B]"

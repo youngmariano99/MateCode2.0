@@ -58,9 +58,9 @@ export const Drawer: React.FC<DrawerProps> = ({
       />
 
       {/* Spacious Modal panel */}
-      <div className="animate-in zoom-in-95 relative z-10 flex h-[88vh] w-full max-w-6xl flex-col rounded-3xl border border-[#2A2A2E] bg-[#121214] shadow-2xl duration-300">
+      <div className="animate-in zoom-in-95 relative z-10 flex h-[92dvh] w-full max-w-6xl flex-col rounded-t-3xl border border-[#2A2A2E] bg-[#121214] shadow-2xl duration-300 sm:h-[88dvh] sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#2A2A2E] px-6 py-4.5">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#2A2A2E] px-4 py-3.5 sm:px-6 sm:py-4.5">
           <div>
             <h3 className="font-mono text-sm font-extrabold tracking-tight text-white uppercase">
               {titulo}
@@ -68,20 +68,21 @@ export const Drawer: React.FC<DrawerProps> = ({
           </div>
           <button
             onClick={onCerrar}
-            className="rounded-lg p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800/80 hover:text-zinc-200"
+            aria-label="Cerrar"
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition-colors hover:bg-zinc-800/80 hover:text-zinc-200"
           >
             <Icono.Close className="h-5 w-5" />
           </button>
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 scrollbar-thin scrollbar-thumb-zinc-800 overflow-y-auto p-6">
+        <div className="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-zinc-800 overflow-y-auto p-4 sm:p-6">
           {children}
         </div>
 
         {/* Footer actions */}
         {onConfirmar && (
-          <div className="flex items-center justify-end gap-3 border-t border-[#2A2A2E] bg-zinc-950/40 px-6 py-4">
+          <div className="pb-safe flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-[#2A2A2E] bg-zinc-950/40 px-4 py-3 sm:px-6 sm:py-4">
             <button
               onClick={onCerrar}
               disabled={cargando}

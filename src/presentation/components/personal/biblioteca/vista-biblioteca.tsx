@@ -64,6 +64,9 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
     documentoInicialId ?? null
   );
   const [historialIds, setHistorialIds] = useState<string[]>([]);
+  const [vistaMovil, setVistaMovil] = useState<"lista" | "lector">(
+    documentoInicialId ? "lector" : "lista"
+  );
 
   // Edición inline del documento activo
   const [editando, setEditando] = useState(false);
@@ -211,12 +214,16 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
   };
 
   const abrirDocumento = async (id: string, registrarEnHistorial = false) => {
-    if (docActivo && docActivo.id === id) return;
+    if (docActivo && docActivo.id === id) {
+      setVistaMovil("lector");
+      return;
+    }
     await guardarBorradorSiHaceFalta();
     if (registrarEnHistorial && docActivo) {
       setHistorialIds((prev) => [...prev.slice(-9), docActivo.id]);
     }
     setSeleccionadoId(id);
+    setVistaMovil("lector");
     setEditando(false);
     setMostrarPreviewDrive(false);
     setMostrarUrlInput(false);
@@ -270,6 +277,7 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
       setHistorialIds((prev) => [...prev.slice(-9), docActivo.id]);
     }
     setSeleccionadoId(res.valor.id);
+    setVistaMovil("lector");
     entrarAEdicion(res.valor);
     mostrarToast(
       tituloInicial ? `Creado "${res.valor.titulo}".` : "Documento creado.",
@@ -310,6 +318,7 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
     const primero = creados[0] ?? actualizados[0];
     if (primero) {
       setSeleccionadoId(primero.id);
+      setVistaMovil("lector");
       setEditando(false);
     }
     const partes: string[] = [];
@@ -474,7 +483,7 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
 
       {/* Barra Superior Compacta: Buscador + Tipo + Acciones 1 clic */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#2A2A2E] bg-[#18181B] p-2.5">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full min-w-0 flex-1 sm:min-w-[200px]">
           <Icono.Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
@@ -659,16 +668,18 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
         )}
       </div>
 
-      {/* Layout Master-Detail en 2 Columnas */}
+      {/* Layout Master-Detail en 2 Columnas (en móvil alterna Lista ↔ Lector en 1 tap) */}
       <div
         className={`grid grid-cols-1 gap-3 lg:grid-cols-12 ${
-          modoModal ? "min-h-[60vh]" : "min-h-[68vh]"
+          modoModal ? "min-h-[55dvh]" : "min-h-[64dvh]"
         }`}
       >
         {/* Columna Izquierda: Listado Compacto */}
         <div
-          className={`flex flex-col gap-1.5 overflow-y-auto rounded-2xl border border-[#2A2A2E] bg-[#141417] p-2 lg:col-span-4 ${
-            modoModal ? "max-h-[64vh]" : "max-h-[74vh]"
+          className={`${
+            vistaMovil === "lector" && docActivo ? "hidden lg:flex" : "flex"
+          } flex-col gap-1.5 overflow-y-auto rounded-2xl border border-[#2A2A2E] bg-[#141417] p-2 lg:col-span-4 ${
+            modoModal ? "max-h-[64dvh]" : "max-h-[72dvh]"
           }`}
         >
           {resultados.length === 0 ? (
@@ -760,8 +771,12 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
 
         {/* Columna Derecha: Visor / Editor Inline */}
         <div
-          className={`flex flex-col overflow-hidden rounded-2xl border border-[#2A2A2E] bg-[#18181B] lg:col-span-8 ${
-            modoModal ? "max-h-[64vh]" : "max-h-[74vh]"
+          className={`${
+            vistaMovil === "lista" && resultados.length > 0
+              ? "hidden lg:flex"
+              : "flex"
+          } flex-col overflow-hidden rounded-2xl border border-[#2A2A2E] bg-[#18181B] lg:col-span-8 ${
+            modoModal ? "max-h-[64dvh]" : "max-h-[76dvh] lg:max-h-[74dvh]"
           }`}
         >
           {!docActivo ? (
@@ -802,17 +817,32 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
             <>
               {/* Header del Documento + Acciones 1 clic */}
               <div className="flex flex-col gap-2 border-b border-[#2A2A2E] bg-[#141417] p-3">
-                {/* Breadcrumb de navegación entre archivos */}
-                {docAnterior && (
+                {/* Navegación móvil volver a lista + breadcrumb wiki-link */}
+                <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => void volverAnterior()}
-                    className="flex w-fit items-center gap-1 text-[11px] font-semibold text-sky-400 hover:text-sky-300"
+                    onClick={() => {
+                      void guardarBorradorSiHaceFalta().then(() =>
+                        setVistaMovil("lista")
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] px-2.5 py-1 text-xs font-semibold text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300 lg:hidden"
                   >
-                    <Icono.ArrowLeft className="h-3 w-3" />
-                    Volver a &ldquo;{docAnterior.titulo}&rdquo;
+                    <Icono.ArrowLeft className="h-3.5 w-3.5" />
+                    Lista ({resultados.length})
                   </button>
-                )}
+
+                  {docAnterior && (
+                    <button
+                      type="button"
+                      onClick={() => void volverAnterior()}
+                      className="flex w-fit items-center gap-1 text-[11px] font-semibold text-sky-400 hover:text-sky-300"
+                    >
+                      <Icono.ArrowLeft className="h-3 w-3" />
+                      Volver a &ldquo;{docAnterior.titulo}&rdquo;
+                    </button>
+                  )}
+                </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {editando ? (
@@ -827,7 +857,7 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
                         }
                       }}
                       placeholder="Título del documento"
-                      className="min-w-[200px] flex-1 rounded-lg border border-emerald-500/40 bg-[#0D0D0F] px-2.5 py-1 text-base font-extrabold text-white outline-none"
+                      className="w-full min-w-0 flex-1 rounded-lg border border-emerald-500/40 bg-[#0D0D0F] px-2.5 py-1 text-base font-extrabold text-white outline-none sm:min-w-[200px]"
                     />
                   ) : (
                     <h2
@@ -1133,7 +1163,7 @@ export const VistaBiblioteca: React.FC<VistaBibliotecaProps> = ({
                     <iframe
                       src={infoDrive.previewUrl}
                       title={`Visor ${docActivo.titulo}`}
-                      className="h-[480px] w-full"
+                      className="h-[62dvh] w-full sm:h-[480px]"
                       allow="autoplay"
                     />
                   </div>

@@ -187,7 +187,7 @@ export const ConveyorBeltFocusView: React.FC<ConveyorBeltFocusViewProps> = ({
 
       {/* Conveyor Belt Ribbon (Hide for Activity focus mode) */}
       {!isActividadMode && (
-        <div className="mb-6 flex items-center justify-center gap-2 rounded-xl border border-zinc-900 bg-zinc-950/40 p-4">
+        <div className="no-scrollbar mb-6 flex items-center justify-start gap-2 overflow-x-auto rounded-xl border border-zinc-900 bg-zinc-950/40 p-3 sm:justify-center sm:p-4">
           {pipeline.map((st: string, idx: number) => {
             const isCompleted = idx < activeIdx;
             const isActive = idx === activeIdx;
@@ -895,8 +895,8 @@ export const ConveyorBeltFocusView: React.FC<ConveyorBeltFocusViewProps> = ({
       </div>
 
       {isCicdModalOpen && (
-        <div className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm duration-200">
-          <div className="w-[550px] rounded-xl border border-zinc-800 bg-zinc-950 p-5 font-mono shadow-2xl">
+        <div className="animate-in fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm duration-200 sm:items-center sm:p-4">
+          <div className="max-h-[92dvh] w-full max-w-[550px] overflow-y-auto rounded-t-2xl border border-zinc-800 bg-zinc-950 p-4 font-mono shadow-2xl sm:rounded-xl sm:p-5">
             <div className="mb-4 flex items-center justify-between border-b border-zinc-900 pb-3">
               <span className="text-xs font-bold text-sky-400 uppercase">
                 Configurar GitHub Actions Workflow

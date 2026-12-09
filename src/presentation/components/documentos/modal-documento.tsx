@@ -65,8 +65,8 @@ export const ModalDocumento: React.FC<ModalDocumentoProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="animate-in zoom-in w-full max-w-md rounded-2xl border border-[#2A2A2E] bg-[#18181B] p-6 shadow-2xl duration-150">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="animate-in zoom-in max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#2A2A2E] bg-[#18181B] p-4 shadow-2xl duration-150 sm:rounded-2xl sm:p-6">
         <div className="mb-5 flex items-center justify-between border-b border-[#2A2A2E] pb-3">
           <h3 className="font-mono text-base font-extrabold tracking-tight text-white">
             Nuevo Documento Inteligente

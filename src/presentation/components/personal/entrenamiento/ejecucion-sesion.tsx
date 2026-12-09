@@ -567,30 +567,43 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
                           ? "distanciaM"
                           : "reps";
                   return (
-                    <div key={idxSet} className="flex items-center gap-1">
+                    <div
+                      key={idxSet}
+                      className="flex items-center gap-1.5 rounded-lg border border-[#222226] bg-[#141417] p-1.5"
+                    >
+                      <span className="text-[10px] font-bold text-zinc-500">
+                        S{idxSet + 1}
+                      </span>
                       <input
                         type="number"
+                        inputMode="decimal"
+                        aria-label={`${campo} serie ${idxSet + 1}`}
                         value={s[campo] ?? ""}
                         onChange={(e) =>
                           actualizarSet(idxEj, idxSet, campo, e.target.value)
                         }
-                        className="w-14 rounded border border-[#2A2A2E] bg-[#111113] px-1.5 py-1 text-xs text-zinc-200"
+                        className="h-10 w-16 rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] px-2 py-1 text-center text-sm font-semibold text-zinc-100 sm:h-9 sm:w-14 sm:text-xs"
                       />
                       {s.pesoKg !== undefined && (
-                        <input
-                          type="number"
-                          value={s.pesoKg ?? ""}
-                          placeholder="kg"
-                          onChange={(e) =>
-                            actualizarSet(
-                              idxEj,
-                              idxSet,
-                              "pesoKg",
-                              e.target.value
-                            )
-                          }
-                          className="w-14 rounded border border-[#2A2A2E] bg-[#111113] px-1.5 py-1 text-xs text-zinc-200"
-                        />
+                        <div className="flex items-center gap-1">
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            aria-label={`kg serie ${idxSet + 1}`}
+                            value={s.pesoKg ?? ""}
+                            placeholder="kg"
+                            onChange={(e) =>
+                              actualizarSet(
+                                idxEj,
+                                idxSet,
+                                "pesoKg",
+                                e.target.value
+                              )
+                            }
+                            className="h-10 w-16 rounded-lg border border-[#2A2A2E] bg-[#0D0D0F] px-2 py-1 text-center text-sm font-semibold text-zinc-100 sm:h-9 sm:w-14 sm:text-xs"
+                          />
+                          <span className="text-[10px] text-zinc-500">kg</span>
+                        </div>
                       )}
                     </div>
                   );

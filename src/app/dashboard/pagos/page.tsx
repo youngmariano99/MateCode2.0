@@ -184,80 +184,141 @@ export default function PagosPage() {
               comenzar.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left font-mono text-xs">
-                <thead>
-                  <tr className="border-b border-[#2A2A2E] text-zinc-500">
-                    <th className="px-3 py-2.5 whitespace-nowrap">Cliente</th>
-                    <th className="px-3 py-2.5 whitespace-nowrap">Monto</th>
-                    <th className="px-3 py-2.5 whitespace-nowrap">
-                      Vencimiento
-                    </th>
-                    <th className="px-3 py-2.5 whitespace-nowrap">Estado</th>
-                    <th className="px-3 py-2.5 text-right whitespace-nowrap">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pagos.map((p) => (
-                    <tr
-                      key={p.id}
-                      className="border-b border-[#2A2A2E]/50 transition-all last:border-0 hover:bg-[#18181B]"
-                    >
-                      <td className="min-w-[180px] px-3 py-3 font-bold whitespace-nowrap text-zinc-300">
-                        {p.clienteNombre}
-                      </td>
-                      <td className="px-3 py-3 font-bold whitespace-nowrap text-zinc-100">
-                        {p.moneda} ${p.monto.toLocaleString("es-AR")}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap text-zinc-400">
-                        {p.fechaVencimiento}
-                      </td>
-                      <td className="px-3 py-3 whitespace-nowrap">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
-                            p.estado === "Cobrado"
-                              ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
-                              : "border border-amber-500/20 bg-amber-500/10 text-amber-400"
-                          }`}
-                        >
-                          {p.estado}
+            <>
+              {/* Vista Tarjetas Móvil (< md) */}
+              <div className="flex flex-col gap-2.5 md:hidden">
+                {pagos.map((p) => (
+                  <div
+                    key={p.id}
+                    className="flex flex-col gap-2.5 rounded-xl border border-[#2A2A2E] bg-[#141417] p-3 font-mono text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="block truncate font-bold text-zinc-100">
+                          {p.clienteNombre}
                         </span>
-                      </td>
-                      <td className="px-3 py-3 text-right whitespace-nowrap">
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() => handleAlternarEstado(p.id, p.estado)}
-                            className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap text-white transition-all ${
+                        <span className="mt-0.5 block text-[11px] text-zinc-400">
+                          Vence: {p.fechaVencimiento}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                          p.estado === "Cobrado"
+                            ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                            : "border border-amber-500/20 bg-amber-500/10 text-amber-400"
+                        }`}
+                      >
+                        {p.estado}
+                      </span>
+                    </div>
+                    <div className="text-base font-extrabold text-white">
+                      {p.moneda} ${p.monto.toLocaleString("es-AR")}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleAlternarEstado(p.id, p.estado)}
+                        className={`min-h-9 flex-1 rounded-lg px-3 py-1.5 text-xs font-bold text-white transition-all ${
+                          p.estado === "Cobrado"
+                            ? "bg-amber-600 hover:bg-amber-700"
+                            : "bg-emerald-600 hover:bg-emerald-700"
+                        }`}
+                      >
+                        {p.estado === "Cobrado"
+                          ? "Marcar Pendiente"
+                          : "Marcar Cobrado"}
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Eliminar pago"
+                        onClick={() => handleEliminarPago(p.id)}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-zinc-400 transition-all hover:bg-zinc-700 hover:text-red-400"
+                      >
+                        <Icono.Close className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Vista Tabla Escritorio (md+) */}
+              <div className="hidden overflow-x-auto md:block">
+                <table className="w-full text-left font-mono text-xs">
+                  <thead>
+                    <tr className="border-b border-[#2A2A2E] text-zinc-500">
+                      <th className="px-3 py-2.5 whitespace-nowrap">Cliente</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Monto</th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">
+                        Vencimiento
+                      </th>
+                      <th className="px-3 py-2.5 whitespace-nowrap">Estado</th>
+                      <th className="px-3 py-2.5 text-right whitespace-nowrap">
+                        Acciones
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagos.map((p) => (
+                      <tr
+                        key={p.id}
+                        className="border-b border-[#2A2A2E]/50 transition-all last:border-0 hover:bg-[#18181B]"
+                      >
+                        <td className="min-w-[180px] px-3 py-3 font-bold whitespace-nowrap text-zinc-300">
+                          {p.clienteNombre}
+                        </td>
+                        <td className="px-3 py-3 font-bold whitespace-nowrap text-zinc-100">
+                          {p.moneda} ${p.monto.toLocaleString("es-AR")}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap text-zinc-400">
+                          {p.fechaVencimiento}
+                        </td>
+                        <td className="px-3 py-3 whitespace-nowrap">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${
                               p.estado === "Cobrado"
-                                ? "bg-amber-600 hover:bg-amber-700"
-                                : "bg-emerald-600 hover:bg-emerald-700"
+                                ? "border border-emerald-500/20 bg-emerald-500/10 text-emerald-400"
+                                : "border border-amber-500/20 bg-amber-500/10 text-amber-400"
                             }`}
                           >
-                            {p.estado === "Cobrado"
-                              ? "Marcar Pendiente"
-                              : "Marcar Cobrado"}
-                          </button>
-                          <button
-                            onClick={() => handleEliminarPago(p.id)}
-                            className="shrink-0 rounded-lg bg-zinc-800 p-1 whitespace-nowrap text-zinc-400 transition-all hover:bg-zinc-700 hover:text-red-400"
-                          >
-                            <Icono.Close className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                            {p.estado}
+                          </span>
+                        </td>
+                        <td className="px-3 py-3 text-right whitespace-nowrap">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() =>
+                                handleAlternarEstado(p.id, p.estado)
+                              }
+                              className={`shrink-0 rounded-lg px-2 py-1 text-[10px] font-bold whitespace-nowrap text-white transition-all ${
+                                p.estado === "Cobrado"
+                                  ? "bg-amber-600 hover:bg-amber-700"
+                                  : "bg-emerald-600 hover:bg-emerald-700"
+                              }`}
+                            >
+                              {p.estado === "Cobrado"
+                                ? "Marcar Pendiente"
+                                : "Marcar Cobrado"}
+                            </button>
+                            <button
+                              onClick={() => handleEliminarPago(p.id)}
+                              className="shrink-0 rounded-lg bg-zinc-800 p-1 whitespace-nowrap text-zinc-400 transition-all hover:bg-zinc-700 hover:text-red-400"
+                            >
+                              <Icono.Close className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
         </Card>
 
         {modalAbierto && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-            <div className="animate-in zoom-in w-full max-w-md rounded-2xl border border-[#2A2A2E] bg-[#18181B] p-6 shadow-2xl duration-150">
+          <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+            <div className="animate-in zoom-in max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl border border-[#2A2A2E] bg-[#18181B] p-4 shadow-2xl duration-150 sm:rounded-2xl sm:p-6">
               <div className="mb-4 flex items-center justify-between border-b border-[#2A2A2E] pb-3">
                 <h3 className="font-mono text-base font-extrabold tracking-tight text-white">
                   Registrar Cobro / Pago

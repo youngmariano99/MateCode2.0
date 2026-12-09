@@ -39,8 +39,8 @@ export const BugHotfixModal: React.FC<BugHotfixModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
-      <div className="w-[500px] rounded-xl border border-[#2A2A2E] bg-zinc-950 p-5 shadow-2xl">
+    <div className="animate-in fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-[500px] overflow-y-auto rounded-t-2xl border border-[#2A2A2E] bg-zinc-950 p-4 shadow-2xl sm:rounded-xl sm:p-5">
         <div className="mb-4 flex items-center justify-between border-b border-zinc-900 pb-3">
           <span className="font-mono text-xs font-bold text-red-400 uppercase">
             Registrar Bug / Hotfix
@@ -67,7 +67,7 @@ export const BugHotfixModal: React.FC<BugHotfixModalProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
               <label className="font-mono text-[8px] font-bold text-zinc-500 uppercase">
                 Tipo de Bug

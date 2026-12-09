@@ -307,7 +307,7 @@ export const EstacionGuion: React.FC<EstacionGuionProps> = ({ cicloId }) => {
           </ul>
         )}
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {contenidoActivoId && (
             <Button
               variant="outline"
@@ -330,12 +330,12 @@ export const EstacionGuion: React.FC<EstacionGuionProps> = ({ cicloId }) => {
 
         {contenidoActivoId && (
           <div className="flex flex-col gap-2 border-t border-[#2A2A2E] pt-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Select
                 value={tipoDestino}
                 onChange={(v) => setTipoDestino(v as TipoContenido)}
                 options={TIPOS_CONTENIDO.map((t) => ({ value: t, label: t }))}
-                className="w-40"
+                wrapperClassName="w-full sm:w-44"
               />
               <Button
                 variant="outline"

@@ -4,6 +4,10 @@ import React, { useEffect, useState } from "react";
 import { MainLayout } from "../../../../presentation/components/layout";
 import { Button } from "../../../../presentation/components/button";
 import { Icono } from "../../../../presentation/components/icons";
+import {
+  PageHeader,
+  SegmentedTabs,
+} from "../../../../presentation/components/ui-layout";
 import { CapturaInbox } from "../../../../presentation/components/personal/captura-inbox";
 import { BunkerDelDia } from "../../../../presentation/components/personal/bunker-del-dia";
 import { PanelCheckpointSemanal } from "../../../../presentation/components/personal/panel-checkpoint-semanal";
@@ -104,54 +108,47 @@ export default function PersonalHoyPage() {
 
   return (
     <MainLayout breadcrumbs={breadcrumbs}>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white">
-              Planificación Personal
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              {DESCRIPCION_HORIZONTE[horizonte]}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setWizardAbierto(true)}
-              icono={<Icono.Sparkles className="h-4 w-4" />}
-            >
-              Armar Plan (Paso a Paso)
-            </Button>
-            <BotonCrearUniversal
-              tipoPorDefecto={TIPO_CREAR_POR_HORIZONTE[horizonte]}
-            />
-          </div>
-        </div>
+      <div className="flex flex-col gap-5 sm:gap-6">
+        <PageHeader
+          titulo="Planificación Personal"
+          descripcion={DESCRIPCION_HORIZONTE[horizonte]}
+          acciones={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setWizardAbierto(true)}
+                icono={<Icono.Sparkles className="h-4 w-4" />}
+              >
+                Armar Plan (Paso a Paso)
+              </Button>
+              <BotonCrearUniversal
+                tipoPorDefecto={TIPO_CREAR_POR_HORIZONTE[horizonte]}
+              />
+            </>
+          }
+        />
 
         {/* Semáforo de Horizontes y Estado de Planificación en Tiempo Real */}
         <SemaforoHorizontes
           onAbrirWizardGeneral={() => setWizardAbierto(true)}
         />
 
-        <div className="flex flex-wrap gap-1 rounded-2xl border border-[#2A2A2E] bg-[#18181B] p-1">
-          {HORIZONTES.map((h) => {
+        <SegmentedTabs
+          ariaLabel="Horizontes de planificación"
+          value={horizonte}
+          onChange={setHorizonte}
+          items={HORIZONTES.map((h) => {
             const Icon = Icono[h.icono];
-            return (
-              <button
-                key={h.id}
-                onClick={() => setHorizonte(h.id)}
-                className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition-all ${
-                  horizonte === h.id
-                    ? "bg-[#10B981] text-zinc-950"
-                    : "text-zinc-400 hover:bg-[#232326] hover:text-zinc-200"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {h.label}
-              </button>
-            );
+            return {
+              id: h.id,
+              label: h.label,
+              shortLabel:
+                h.id === "mapa" ? "Mapa" : h.id === "stats" ? "Stats" : h.label,
+              icono: <Icon className="h-4 w-4" />,
+            };
           })}
-        </div>
+        />
 
         {horizonte === "dia" && (
           <div className="flex flex-col gap-5">

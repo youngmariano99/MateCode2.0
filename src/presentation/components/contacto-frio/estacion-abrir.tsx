@@ -346,8 +346,8 @@ export const EstacionAbrir: React.FC<{
         </div>
 
         {/* Barra de Estado de Selección */}
-        <div className="flex items-center justify-between border-t border-zinc-800/80 pt-2 text-[11px]">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-2 text-[11px]">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-zinc-400">
               Seleccionados para hoy:{" "}
               <strong className="text-emerald-400">

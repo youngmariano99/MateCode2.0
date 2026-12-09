@@ -521,7 +521,7 @@ const FilaActividad: React.FC<{
                 if (e.key === "Escape") setMostrandoInputNota(false);
               }}
               placeholder="Ej: Armé la pantalla de login y corregí el formulario..."
-              className="min-w-[220px] flex-1 rounded-lg border border-[#2A2A2E] bg-[#141417] px-2.5 py-1 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/50"
+              className="w-full min-w-0 flex-1 rounded-lg border border-[#2A2A2E] bg-[#141417] px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 outline-none focus:border-emerald-500/50 sm:min-w-[220px]"
             />
             <button
               type="button"

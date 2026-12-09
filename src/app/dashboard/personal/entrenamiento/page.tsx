@@ -3,6 +3,10 @@
 import React, { useEffect, useState } from "react";
 import { MainLayout } from "../../../../presentation/components/layout";
 import { Icono } from "../../../../presentation/components/icons";
+import {
+  PageHeader,
+  SegmentedTabs,
+} from "../../../../presentation/components/ui-layout";
 import { PanelBloques } from "../../../../presentation/components/personal/entrenamiento/panel-bloques";
 import { GestionarBloquesUseCase } from "../../../../application/use-cases/personal/gestionar-bloques.use-case";
 import { obtenerDiaTareaHoy } from "../../../../domain/entidades/personal.entity";
@@ -52,47 +56,36 @@ export default function EntrenamientoPage() {
 
   return (
     <MainLayout breadcrumbs={breadcrumbs}>
-      <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white">
-              Entrenamiento
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Registrá con el mínimo esfuerzo — un tap si salió como el plan,
-              solo editás lo que cambió.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => setModalResetAbierto(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 transition-colors hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-300"
-            title="Limpiar bloques, rutinas o niveles de entrenamiento"
-          >
-            <Icono.Trash className="h-3.5 w-3.5" />
-            Resetear Entrenamiento
-          </button>
-        </div>
+      <div className="flex flex-col gap-5 sm:gap-6">
+        <PageHeader
+          titulo="Entrenamiento"
+          descripcion="Registrá con el mínimo esfuerzo — un tap si salió como el plan, solo editás lo que cambió."
+          acciones={
+            <button
+              type="button"
+              onClick={() => setModalResetAbierto(true)}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-400 transition-colors hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-300"
+              title="Limpiar bloques, rutinas o niveles de entrenamiento"
+            >
+              <Icono.Trash className="h-3.5 w-3.5" />
+              Resetear Entrenamiento
+            </button>
+          }
+        />
 
-        <div className="flex gap-1 rounded-2xl border border-[#2A2A2E] bg-[#18181B] p-1">
-          {ESTACIONES.map((e) => {
+        <SegmentedTabs
+          ariaLabel="Estaciones de entrenamiento"
+          value={estacion}
+          onChange={setEstacion}
+          items={ESTACIONES.map((e) => {
             const Icon = Icono[e.icono];
-            return (
-              <button
-                key={e.id}
-                onClick={() => setEstacion(e.id)}
-                className={`flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition-all ${
-                  estacion === e.id
-                    ? "bg-[#10B981] text-zinc-950"
-                    : "text-zinc-400 hover:bg-[#232326] hover:text-zinc-200"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {e.label}
-              </button>
-            );
+            return {
+              id: e.id,
+              label: e.label,
+              icono: <Icon className="h-4 w-4" />,
+            };
           })}
-        </div>
+        />
 
         {estacion === "hoy" && (
           <div className="flex flex-col gap-4">

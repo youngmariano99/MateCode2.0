@@ -522,17 +522,19 @@ export const PlanificadorDiario: React.FC<PlanificadorDiarioProps> = ({
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {p.id !== "mi_posicion_actual" && (
                     <button
+                      type="button"
                       onClick={() => onRegistrarVisitaClick(p)}
-                      className="rounded-lg border border-emerald-500/20 bg-emerald-600/10 px-2 py-1 text-[10px] font-bold text-emerald-400 transition-all hover:bg-emerald-600 hover:text-black"
+                      className="min-h-9 rounded-lg border border-emerald-500/30 bg-emerald-600/10 px-3 py-1.5 text-xs font-bold text-emerald-400 transition-all hover:bg-emerald-600 hover:text-black"
                     >
                       Registrar Visita
                     </button>
                   )}
                   <button
+                    type="button"
                     onClick={() =>
                       openNavigation(p.latitud, p.longitud, p.nombre)
                     }
-                    className="rounded-lg border border-[#2A2A2E] bg-zinc-900 px-2 py-1 text-[10px] font-bold text-zinc-300 transition-all hover:bg-zinc-800"
+                    className="min-h-9 rounded-lg border border-[#2A2A2E] bg-zinc-900 px-3 py-1.5 text-xs font-bold text-zinc-300 transition-all hover:bg-zinc-800"
                   >
                     Navegar ↗
                   </button>

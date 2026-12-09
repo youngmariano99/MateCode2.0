@@ -21,8 +21,8 @@ export const ImportDesvioModal: React.FC<ImportDesvioModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-sm">
-      <div className="flex w-full max-w-lg flex-col gap-4 rounded-xl border border-[#2A2A2E] bg-zinc-950 p-5 font-mono shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-2xl border border-[#2A2A2E] bg-zinc-950 p-4 font-mono shadow-2xl sm:rounded-xl sm:p-5">
         <div className="flex items-center justify-between border-b border-zinc-900 pb-2">
           <span className="text-[10px] font-bold text-zinc-100 uppercase">
             Importar Historia de Desvío (JSON)

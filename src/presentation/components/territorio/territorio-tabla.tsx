@@ -82,7 +82,117 @@ export const TerritorioTabla: React.FC<TerritorioTablaProps> = ({
       </div>
     )}
 
-    <div className="w-full overflow-x-auto rounded-xl border border-[#2A2A2E] bg-zinc-950">
+    {/* Vista Tarjetas Móvil (< md) — cómoda para usar en la calle */}
+    <div className="flex flex-col gap-2.5 md:hidden">
+      {totalFiltrados === 0 ? (
+        <div className="rounded-xl border border-[#2A2A2E] bg-zinc-950 p-8 text-center font-mono text-xs text-zinc-500 italic">
+          Ningún potencial cliente coincide con los filtros activos.
+        </div>
+      ) : (
+        prospectos.map((p) => (
+          <div
+            key={p.id}
+            className={`flex flex-col gap-2.5 rounded-xl border border-[#2A2A2E] bg-zinc-950 p-3 ${
+              p.convertido ? "opacity-60" : ""
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="font-mono text-sm font-bold text-zinc-100">
+                {p.nombre}
+              </span>
+              <div className="flex flex-wrap items-center gap-1">
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    p.prioridad === "Alta"
+                      ? "border border-red-500/20 bg-red-500/10 text-red-400"
+                      : p.prioridad === "Baja"
+                        ? "border border-zinc-800 bg-zinc-900 text-zinc-500"
+                        : "border border-amber-500/20 bg-amber-500/10 text-amber-400"
+                  }`}
+                >
+                  {p.prioridad || "Media"}
+                </span>
+                <span className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] font-bold text-zinc-400 uppercase">
+                  {p.rubro || "General"}
+                </span>
+              </div>
+            </div>
+
+            <p className="font-mono text-xs text-zinc-400">
+              {p.direccion || "Sin dirección cargada"}
+            </p>
+
+            {(p.motivoNoVisita || p.volverFecha) && (
+              <div className="flex flex-wrap gap-2 font-mono text-[11px]">
+                {p.motivoNoVisita && (
+                  <span className="text-red-400">
+                    Salteado: {p.motivoNoVisita}
+                  </span>
+                )}
+                {p.volverFecha && (
+                  <span className="font-bold text-blue-400">
+                    Volver: {p.volverFecha}
+                  </span>
+                )}
+              </div>
+            )}
+
+            {enlacesRedes(p).length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {enlacesRedes(p).map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-lg border border-sky-500/20 bg-sky-500/10 px-2 py-1 font-mono text-[11px] font-bold text-sky-400"
+                  >
+                    {link.label} ↗
+                  </a>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              {!p.convertido && p.direccionCalle && (
+                <button
+                  type="button"
+                  onClick={() => onVisitaCampo(p)}
+                  className="min-h-9 flex-1 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 font-mono text-xs font-bold text-amber-400"
+                >
+                  Visita Campo
+                </button>
+              )}
+              {!p.convertido && (
+                <button
+                  type="button"
+                  onClick={() => onPasarACrm(p)}
+                  className="min-h-9 flex-1 rounded-lg border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 font-mono text-xs font-bold text-blue-400"
+                >
+                  Pasar a CRM
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onEditar(p)}
+                className="min-h-9 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-xs text-zinc-200"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                onClick={() => onEliminar(p.id)}
+                className="min-h-9 rounded-lg border border-red-900/30 bg-red-950/20 px-3 py-1.5 font-mono text-xs text-red-400"
+              >
+                Borrar
+              </button>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+
+    <div className="hidden w-full overflow-x-auto rounded-xl border border-[#2A2A2E] bg-zinc-950 md:block">
       <table className="w-full border-collapse text-left font-sans text-xs">
         <thead>
           <tr className="border-b border-[#2A2A2E] bg-zinc-900/50 font-mono text-[9px] font-bold text-zinc-400 uppercase">

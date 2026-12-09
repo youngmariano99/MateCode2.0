@@ -101,7 +101,7 @@ export const FichaPlanPieza: React.FC<{
     <span className="text-xs font-bold tracking-wider text-zinc-400 uppercase">
       Cuándo se hace cada etapa
     </span>
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {ETAPAS_CINTA.map((etapa) => (
         <CampoFecha
           key={etapa}

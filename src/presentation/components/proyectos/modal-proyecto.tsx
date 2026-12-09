@@ -251,7 +251,7 @@ export const ModalProyecto: React.FC<ModalProyectoProps> = ({
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-[#2A2A2E] pt-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-[#2A2A2E] pt-4">
           <div>
             {proyectoEdicion && (
               <button

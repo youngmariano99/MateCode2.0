@@ -102,7 +102,7 @@ const CalendarioSemanalContenido: React.FC = () => {
         </span>
       </div>
 
-      <div className="grid grid-cols-1 gap-2 overflow-x-auto sm:grid-cols-7">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2 lg:grid-cols-7">
         {dias.map((dia, i) => {
           const tareas = tareasDelDia(contenidos, dia);
           const publicadas = contenidos.filter(

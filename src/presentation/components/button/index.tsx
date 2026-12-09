@@ -18,13 +18,13 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseStyle =
-    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-bold transition-all focus:outline-none focus:ring-1 focus:ring-emerald-500/50 disabled:opacity-50 disabled:pointer-events-none";
+    "inline-flex max-w-full shrink-0 items-center justify-center gap-2 whitespace-normal text-center leading-snug sm:whitespace-nowrap font-bold transition-all focus:outline-none focus:ring-1 focus:ring-emerald-500/50 disabled:opacity-50 disabled:pointer-events-none";
 
   const sizes = {
-    xs: "px-2.5 py-1 rounded-lg text-xs",
-    sm: "px-3 py-1.5 rounded-lg text-xs",
-    md: "px-4 py-2.5 rounded-xl text-sm",
-    lg: "px-5 py-3 rounded-xl text-base",
+    xs: "min-h-8 px-2.5 py-1 rounded-lg text-xs",
+    sm: "min-h-9 px-3 py-1.5 rounded-lg text-xs",
+    md: "min-h-10 px-4 py-2 rounded-xl text-sm",
+    lg: "min-h-11 px-5 py-3 rounded-xl text-base",
   };
 
   const variants = {

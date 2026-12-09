@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { MainLayout } from "../../../../presentation/components/layout";
 import { Icono } from "../../../../presentation/components/icons";
 import { Button } from "../../../../presentation/components/button";
+import { PageHeader } from "../../../../presentation/components/ui-layout";
 import { BannerHitosOficina } from "../../../../presentation/components/personal/oficina/banner-hitos-oficina";
 import { AccesosRapidos } from "../../../../presentation/components/personal/oficina/accesos-rapidos";
 import { CockpitTareasHoy } from "../../../../presentation/components/personal/oficina/cockpit-tareas-hoy";
@@ -38,65 +39,63 @@ export default function OficinaPage() {
     <MainLayout breadcrumbs={breadcrumbs}>
       <div className="flex flex-col gap-5">
         {/* Encabezado y Barra de Herramientas Flotantes */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white">
-              Oficina Virtual
-            </h1>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              Puesto de trabajo diario. Enfocate en la ejecución de hoy, una
-              cosa a la vez.
-            </p>
-          </div>
+        <PageHeader
+          titulo="Oficina Virtual"
+          descripcion="Puesto de trabajo diario. Enfocate en la ejecución de hoy, una cosa a la vez."
+          acciones={
+            <div className="no-scrollbar flex w-full gap-2 overflow-x-auto pb-0.5 sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalNoticias(true)}
+                className="flex shrink-0 items-center gap-1.5 text-zinc-300 hover:border-sky-500/50 hover:text-sky-300"
+              >
+                <Icono.ListTodo className="h-4 w-4 text-sky-400" />
+                Diario Técnico
+              </Button>
 
-          {/* Botones de Modales Especializados */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={() => setModalNoticias(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-sky-500/50 hover:text-sky-300"
-            >
-              <Icono.ListTodo className="h-4 w-4 text-sky-400" />
-              Diario Técnico
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalBaul(true)}
+                className="flex shrink-0 items-center gap-1.5 text-zinc-300 hover:border-amber-500/50 hover:text-amber-300"
+              >
+                <Icono.Package className="h-4 w-4 text-amber-400" />
+                Baúl & Hitos
+              </Button>
 
-            <Button
-              variant="outline"
-              onClick={() => setModalBaul(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-amber-500/50 hover:text-amber-300"
-            >
-              <Icono.Package className="h-4 w-4 text-amber-400" />
-              Baúl de Recursos & Hitos
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalCopiloto(true)}
+                className="flex shrink-0 items-center gap-1.5 text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
+              >
+                <Icono.Target className="h-4 w-4 text-emerald-400" />
+                Copiloto IA
+              </Button>
 
-            <Button
-              variant="outline"
-              onClick={() => setModalCopiloto(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
-            >
-              <Icono.Target className="h-4 w-4 text-emerald-400" />
-              Copiloto IA
-            </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalSOPs(true)}
+                className="flex shrink-0 items-center gap-1.5 text-zinc-300 hover:border-purple-500/50 hover:text-purple-300"
+              >
+                <Icono.FileText className="h-4 w-4 text-purple-400" />
+                Catálogo SOPs
+              </Button>
 
-            <Button
-              variant="outline"
-              onClick={() => setModalSOPs(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-purple-500/50 hover:text-purple-300"
-            >
-              <Icono.FileText className="h-4 w-4 text-purple-400" />
-              Catálogo SOPs
-            </Button>
-
-            <Button
-              variant="outline"
-              onClick={() => setModalBiblioteca(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
-            >
-              <Icono.BookOpen className="h-4 w-4 text-emerald-400" />
-              Biblioteca
-            </Button>
-          </div>
-        </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setModalBiblioteca(true)}
+                className="flex shrink-0 items-center gap-1.5 text-zinc-300 hover:border-emerald-500/50 hover:text-emerald-300"
+              >
+                <Icono.BookOpen className="h-4 w-4 text-emerald-400" />
+                Biblioteca
+              </Button>
+            </div>
+          }
+        />
 
         {/* Banner de Recordatorios e Hitos Próximos */}
         <BannerHitosOficina onAbrirBaul={() => setModalBaul(true)} />

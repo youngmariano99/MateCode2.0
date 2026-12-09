@@ -131,7 +131,7 @@ export const ModalImportarJson: React.FC<ModalImportarJsonProps> = ({
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-zinc-500">
               Copiá la plantilla, pasásela a tu IA con lo que necesites, y pegá
               acá la respuesta.

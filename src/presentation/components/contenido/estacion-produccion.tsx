@@ -147,12 +147,12 @@ export const EstacionProduccion: React.FC<EstacionProduccionProps> = ({
                       }
                     />
                   ))}
-                <div className="flex gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
                   <Input
                     value={nuevaTarea}
                     onChange={(e) => setNuevaTarea(e.target.value)}
                     placeholder="Ej: hacer video con IA para el gancho visual"
-                    className="flex-1"
+                    wrapperClassName="flex-1"
                   />
                   <Button
                     variant="outline"

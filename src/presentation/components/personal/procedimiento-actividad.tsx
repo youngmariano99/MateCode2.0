@@ -146,7 +146,7 @@ export const ProcedimientoActividad: React.FC<ProcedimientoActividadProps> = ({
         </button>
 
         {mostrandoSelector && (
-          <div className="absolute top-full left-0 z-20 mt-1 w-64 rounded-xl border border-[#2A2A2E] bg-[#18181B] p-2 shadow-2xl backdrop-blur-md">
+          <div className="absolute top-full left-0 z-20 mt-1 w-[min(18rem,calc(100vw-2.5rem))] rounded-xl border border-[#2A2A2E] bg-[#18181B] p-2 shadow-2xl backdrop-blur-md">
             <div className="flex items-center justify-between border-b border-[#2A2A2E] pb-1.5">
               <span className="text-[11px] font-bold text-zinc-300">
                 Seleccionar Procedimiento
@@ -185,7 +185,7 @@ export const ProcedimientoActividad: React.FC<ProcedimientoActividadProps> = ({
                       {p.pasos.length} pasos • {p.categoria.replace("_", " ")}
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold text-emerald-500 opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="shrink-0 text-[10px] font-bold text-emerald-500 opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100">
                     Activar →
                   </span>
                 </button>
@@ -345,7 +345,7 @@ export const ProcedimientoActividad: React.FC<ProcedimientoActividadProps> = ({
                             setPasoEditandoNota(paso.pasoId);
                             setNotaTexto(paso.nota ?? "");
                           }}
-                          className="ml-1 text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-zinc-300"
+                          className="ml-1 inline-flex h-7 w-7 items-center justify-center rounded text-zinc-400 opacity-100 hover:bg-zinc-800 hover:text-zinc-200 md:opacity-0 md:group-hover:opacity-100"
                         >
                           ✎
                         </button>

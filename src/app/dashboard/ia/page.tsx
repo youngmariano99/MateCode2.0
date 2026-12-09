@@ -123,7 +123,7 @@ export default function IAPage() {
 
   return (
     <MainLayout>
-      <div className="flex h-[calc(100vh-100px)] flex-col gap-4">
+      <div className="flex min-h-[calc(100dvh-150px)] flex-col gap-4 lg:h-[calc(100dvh-100px)]">
         <div>
           <h1 className="text-2xl font-extrabold tracking-tight text-white">
             Copiloto Inteligente
@@ -133,7 +133,7 @@ export default function IAPage() {
           </p>
         </div>
 
-        <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-4">
+        <div className="grid flex-1 grid-cols-1 gap-4 lg:grid-cols-4 lg:overflow-hidden">
           {/* Settings Panel */}
           <div className="flex flex-col gap-4 lg:col-span-1">
             <Card className="flex flex-col gap-4">

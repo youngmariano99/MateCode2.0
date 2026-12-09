@@ -20,8 +20,8 @@ export const ModalCancelarSprint: React.FC<ModalCancelarSprintProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="animate-in fade-in fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm duration-200">
-      <div className="w-[450px] rounded-xl border border-zinc-800 bg-zinc-950 p-5 font-mono shadow-2xl">
+    <div className="animate-in fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm duration-200 sm:items-center sm:p-4">
+      <div className="max-h-[92dvh] w-full max-w-[450px] overflow-y-auto rounded-t-2xl border border-zinc-800 bg-zinc-950 p-4 font-mono shadow-2xl sm:rounded-xl sm:p-5">
         <div className="mb-3 flex items-center justify-between border-b border-zinc-900 pb-2">
           <span className="text-[10px] font-bold text-red-400 uppercase">
             Cancelar Sprint Activo

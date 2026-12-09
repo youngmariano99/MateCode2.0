@@ -724,7 +724,7 @@ export const PlanoGeneralBacklog: React.FC<PlanoGeneralBacklogProps> = ({
                             {ep.descripcion || "Sin descripción."}
                           </p>
                         </div>
-                        <div className="flex gap-1 opacity-0 transition-opacity group-hover/epicHead:opacity-100">
+                        <div className="flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover/epicHead:opacity-100">
                           <button
                             onClick={() => {
                               setEpicEditandoId(ep.id);
@@ -976,7 +976,7 @@ export const PlanoGeneralBacklog: React.FC<PlanoGeneralBacklogProps> = ({
                                     {h.descripcion}
                                   </span>
                                 </div>
-                                <div className="flex gap-1 opacity-0 transition-opacity group-hover/storyTitle:opacity-100">
+                                <div className="flex gap-1 opacity-100 transition-opacity md:opacity-0 md:group-hover/storyTitle:opacity-100">
                                   <button
                                     onClick={() => {
                                       setHistoriaEditandoId(h.id);
@@ -1181,7 +1181,7 @@ export const PlanoGeneralBacklog: React.FC<PlanoGeneralBacklogProps> = ({
                                     )}
                                   </div>
 
-                                  <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover/act:opacity-100">
+                                  <div className="flex items-center gap-2 opacity-100 transition-opacity md:opacity-0 md:group-hover/act:opacity-100">
                                     {!isEditing && (
                                       <button
                                         onClick={() => {

@@ -200,7 +200,7 @@ export const ModalResetearEntrenamiento: React.FC<
             </span>
             <Badge color={total > 0 ? "red" : "zinc"}>{total} en total</Badge>
           </div>
-          <div className="grid grid-cols-4 gap-2 text-center font-mono text-[11px]">
+          <div className="grid grid-cols-2 gap-2 text-center font-mono text-[11px] sm:grid-cols-4">
             <div className="rounded-lg border border-[#2A2A2E] bg-[#18181B] p-2">
               <span className="block text-zinc-500">Bloques</span>
               <strong className="text-sm text-zinc-100">

@@ -43,7 +43,7 @@ export const ModalDetalleProspecto: React.FC<ModalDetalleProspectoProps> = ({
       maxWidth="lg"
     >
       <div className="flex flex-col gap-6">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <Badge color="zinc">{prospecto.estado}</Badge>
           {prospecto.rubro && <Badge color="sky">{prospecto.rubro}</Badge>}
           {prospecto.esHistoricoLegacy && (

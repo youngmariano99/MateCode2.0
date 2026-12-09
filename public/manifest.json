@@ -1,17 +1,65 @@
 {
+  "id": "/dashboard",
   "name": "MateCode 2.0",
   "short_name": "MateCode",
-  "description": "Tomate un mate. La IA hace el code. Workspace centralizado para agencias digitales.",
+  "description": "Tomate un mate. La IA hace el code. Workspace centralizado y segundo cerebro offline-first.",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#09090B",
-  "theme_color": "#10B981",
-  "orientation": "portrait-primary",
+  "theme_color": "#09090B",
+  "orientation": "any",
+  "lang": "es-AR",
+  "categories": ["productivity", "business", "fitness"],
   "icons": [
     {
-      "src": "/icon.png",
+      "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Entrenamiento",
+      "short_name": "Entreno",
+      "description": "Ver rutinas del día y registrar sesión",
+      "url": "/dashboard/personal/entrenamiento",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Oficina Virtual",
+      "short_name": "Oficina",
+      "description": "Tareas de hoy y temporizador de foco",
+      "url": "/dashboard/personal/oficina",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Biblioteca & Manuales",
+      "short_name": "Biblioteca",
+      "description": "Consultar procedimientos y bibliografía",
+      "url": "/dashboard/personal/biblioteca",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Planificación Personal",
+      "short_name": "Plan",
+      "description": "Búnker diario, hábitos y niveles",
+      "url": "/dashboard/personal/hoy",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

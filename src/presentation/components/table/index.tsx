@@ -14,6 +14,8 @@ interface DataTableProps<T> {
   data: T[];
   searchKey?: keyof T;
   searchPlaceholder?: string;
+  /** Vista de tarjeta móvil (< md). Si se pasa, reemplaza el scroll horizontal de la tabla en celular. */
+  renderMobileCard?: (item: T, index: number) => React.ReactNode;
 }
 
 export function DataTable<T extends Record<string, unknown>>({
@@ -21,6 +23,7 @@ export function DataTable<T extends Record<string, unknown>>({
   data,
   searchKey,
   searchPlaceholder = "Buscar registros...",
+  renderMobileCard,
 }: DataTableProps<T>) {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -91,7 +94,27 @@ export function DataTable<T extends Record<string, unknown>>({
         </div>
       )}
 
-      <div className="w-full overflow-x-auto rounded-2xl border border-[#2A2A2E] bg-[#18181B] shadow-xl">
+      {renderMobileCard && (
+        <div className="flex flex-col gap-2.5 md:hidden">
+          {paginatedData.length === 0 ? (
+            <div className="rounded-2xl border border-[#2A2A2E] bg-[#18181B] px-5 py-10 text-center text-sm text-zinc-500">
+              Sin registros encontrados.
+            </div>
+          ) : (
+            paginatedData.map((item, idx) => (
+              <React.Fragment key={(item.id as string | undefined) || idx}>
+                {renderMobileCard(item, idx)}
+              </React.Fragment>
+            ))
+          )}
+        </div>
+      )}
+
+      <div
+        className={`w-full overflow-x-auto rounded-2xl border border-[#2A2A2E] bg-[#18181B] shadow-xl ${
+          renderMobileCard ? "hidden md:block" : ""
+        }`}
+      >
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-[#2A2A2E] bg-[#111113]/30">

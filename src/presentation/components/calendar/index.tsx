@@ -128,7 +128,7 @@ export const Calendar: React.FC<CalendarProps> = ({ value, onChange }) => {
               onClick={() =>
                 cell.currentMonth && onChange && onChange(cell.date)
               }
-              className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-xs transition-all ${
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-xs transition-all sm:h-8 sm:w-8 ${
                 !cell.currentMonth
                   ? "pointer-events-none text-zinc-700"
                   : seleccionado
@@ -201,7 +201,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </div>
 
         {open && (
-          <div className="absolute top-[calc(105%)] left-0 z-50 mt-1">
+          <div className="absolute top-[calc(105%)] left-1/2 z-50 mt-1 max-w-[calc(100vw-2rem)] -translate-x-1/2 sm:left-0 sm:translate-x-0">
             <Calendar
               value={value}
               onChange={(d) => {

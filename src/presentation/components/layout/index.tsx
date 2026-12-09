@@ -9,6 +9,9 @@ import { SyncIndicator } from "./SyncIndicator";
 import { BannerOffline } from "./BannerOffline";
 import { MENU_POR_AREA, type AreaMateCode } from "./menu-items";
 import { useAreaActiva } from "../../hooks/useAreaActiva";
+import { usePwaInstall } from "../../hooks/usePwaInstall";
+import { useToast } from "../../hooks/useToast";
+import { MobileBottomNav } from "./MobileBottomNav";
 
 interface BreadcrumbItem {
   label: string;
@@ -108,9 +111,9 @@ export const Sidebar: React.FC<{
         colapsado ? "w-16" : "w-64"
       } hidden md:flex`}
     >
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <div
-          className={`flex h-[65px] items-center justify-between border-b border-[#2A2A2E] p-5`}
+          className={`flex h-[65px] shrink-0 items-center justify-between border-b border-[#2A2A2E] p-5`}
         >
           {!colapsado && (
             <span className="bg-gradient-to-r from-emerald-400 to-teal-500 bg-clip-text text-lg font-extrabold tracking-wider text-transparent">
@@ -119,7 +122,8 @@ export const Sidebar: React.FC<{
           )}
           <button
             onClick={() => setColapsado(!colapsado)}
-            className="rounded-lg p-1 text-zinc-500 transition-all hover:bg-zinc-800 hover:text-zinc-300 focus:outline-none"
+            className="flex h-9 w-9 items-center justify-center rounded-lg text-zinc-500 transition-all hover:bg-zinc-800 hover:text-zinc-300 focus:outline-none"
+            aria-label={colapsado ? "Expandir menú" : "Colapsar menú"}
           >
             <Icono.Menu className="h-4 w-4" />
           </button>
@@ -127,7 +131,7 @@ export const Sidebar: React.FC<{
 
         <AreaSwitcher area={area} setArea={setArea} colapsado={colapsado} />
 
-        <nav className="space-y-1.5 p-3.5">
+        <nav className="min-h-0 flex-1 space-y-1.5 overflow-y-auto p-3.5">
           {menuItems.map((item) => {
             const ItemIcon = item.icono;
             const activo = pathname === item.href;
@@ -167,21 +171,37 @@ export const Header: React.FC<{
   breadcrumbs: BreadcrumbItem[];
 }> = ({ onOpenMobile, breadcrumbs }) => {
   const { usuario, agenciaActiva, cerrarSesion } = useAuth();
+  const { puedeInstalar, instalar } = usePwaInstall();
+  const { mostrarToast } = useToast();
   const [profileOpen, setProfileOpen] = useState(false);
 
+  const handleInstalar = async () => {
+    setProfileOpen(false);
+    const res = await instalar();
+    if (res === "ios_manual") {
+      mostrarToast(
+        "En iPhone/iPad: tocá Compartir (↑) y elegí «Agregar a inicio».",
+        "info"
+      );
+    } else if (res === "accepted") {
+      mostrarToast("MateCode se está instalando como app.", "exito");
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-30 flex h-[65px] w-full items-center justify-between gap-2 border-b border-[#2A2A2E] bg-zinc-900/10 px-4 py-4 backdrop-blur-md sm:px-6">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+    <header className="pt-safe sticky top-0 z-30 flex min-h-[60px] w-full items-center justify-between gap-2 border-b border-[#2A2A2E] bg-[#09090B]/90 px-3 py-2.5 backdrop-blur-md sm:h-[65px] sm:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <button
           onClick={onOpenMobile}
-          className="shrink-0 rounded-lg p-1.5 text-zinc-400 transition-all hover:bg-zinc-800 hover:text-zinc-200 focus:outline-none md:hidden"
+          aria-label="Abrir menú"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-zinc-400 transition-all hover:bg-zinc-800 hover:text-zinc-200 focus:outline-none md:hidden"
         >
           <Icono.Menu className="h-5 w-5" />
         </button>
         <Breadcrumb items={breadcrumbs} />
       </div>
 
-      <div className="flex shrink-0 items-center gap-2.5 sm:gap-4">
+      <div className="flex shrink-0 items-center gap-2 sm:gap-4">
         {agenciaActiva && (
           <span className="hidden max-w-[160px] truncate rounded border border-[#2A2A2E] bg-[#18181B] px-2 py-0.5 font-mono text-[10px] font-bold text-zinc-400 sm:inline-flex">
             {agenciaActiva.nombreComercial}
@@ -193,7 +213,8 @@ export const Header: React.FC<{
         <div className="relative">
           <button
             onClick={() => setProfileOpen(!profileOpen)}
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#2A2A2E] bg-zinc-800 text-xs font-bold text-zinc-300 transition-all select-none hover:border-zinc-700 focus:outline-none"
+            aria-label="Menú de usuario"
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-[#2A2A2E] bg-zinc-800 text-xs font-bold text-zinc-300 transition-all select-none hover:border-zinc-700 focus:outline-none"
           >
             {usuario?.nombre?.substring(0, 2).toUpperCase() || "MC"}
           </button>
@@ -217,12 +238,21 @@ export const Header: React.FC<{
                     {usuario?.rol}
                   </span>
                 </div>
+                {puedeInstalar && (
+                  <button
+                    onClick={() => void handleInstalar()}
+                    className="mb-1 flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-400 transition-all hover:bg-emerald-500/10 focus:outline-none"
+                  >
+                    <Icono.Smartphone className="h-3.5 w-3.5" />
+                    Instalar como App
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setProfileOpen(false);
                     void cerrarSesion();
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-xs font-semibold text-red-400 transition-all hover:bg-red-500/5 hover:text-red-300 focus:outline-none"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold text-red-400 transition-all hover:bg-red-500/5 hover:text-red-300 focus:outline-none"
                 >
                   <Icono.Logout className="h-3.5 w-3.5" />
                   Cerrar sesión
@@ -249,6 +279,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const [area, setArea] = useAreaActiva();
+  const { cerrarSesion } = useAuth();
+  const { puedeInstalar, instalar } = usePwaInstall();
+  const { mostrarToast } = useToast();
   const menuItems = MENU_POR_AREA[area];
 
   useEffect(() => {
@@ -257,8 +290,21 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
     });
   }, [pathname]);
 
+  const handleInstalarDesdeDrawer = async () => {
+    setMobileOpen(false);
+    const res = await instalar();
+    if (res === "ios_manual") {
+      mostrarToast(
+        "En iPhone/iPad: tocá Compartir (↑) y elegí «Agregar a inicio».",
+        "info"
+      );
+    } else if (res === "accepted") {
+      mostrarToast("MateCode se está instalando como app.", "exito");
+    }
+  };
+
   return (
-    <div className="flex min-h-screen w-full overflow-x-hidden bg-[#09090B] text-zinc-100">
+    <div className="flex min-h-dvh w-full overflow-x-hidden bg-[#09090B] text-zinc-100">
       <Sidebar colapsado={colapsado} setColapsado={setColapsado} />
 
       {mobileOpen && (
@@ -267,21 +313,22 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
             className="absolute inset-0"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="animate-in slide-in-from-left absolute top-0 bottom-0 left-0 z-10 flex w-64 flex-col justify-between border-r border-[#2A2A2E] bg-[#111113] duration-250">
-            <div className="flex flex-col">
-              <div className="flex items-center justify-between border-b border-[#2A2A2E] p-5">
+          <div className="animate-in slide-in-from-left pb-safe pt-safe absolute top-0 bottom-0 left-0 z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-[#2A2A2E] bg-[#111113] duration-250">
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex shrink-0 items-center justify-between border-b border-[#2A2A2E] px-5 py-4">
                 <span className="bg-gradient-to-r from-emerald-400 to-teal-500 bg-clip-text text-lg font-extrabold tracking-wider text-transparent">
                   MateCode
                 </span>
                 <button
                   onClick={() => setMobileOpen(false)}
-                  className="rounded-lg p-1 text-zinc-500 transition-all hover:bg-zinc-800 hover:text-zinc-300 focus:outline-none"
+                  aria-label="Cerrar menú"
+                  className="flex h-10 w-10 items-center justify-center rounded-xl text-zinc-400 transition-all hover:bg-zinc-800 hover:text-zinc-200 focus:outline-none"
                 >
                   <Icono.Close className="h-5 w-5" />
                 </button>
               </div>
               <AreaSwitcher area={area} setArea={setArea} colapsado={false} />
-              <nav className="space-y-1.5 p-3.5">
+              <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto p-3.5">
                 {menuItems.map((item) => {
                   const ItemIcon = item.icono;
                   const activo = pathname === item.href;
@@ -289,7 +336,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-3.5 rounded-xl px-3 py-2 text-sm font-semibold transition-all select-none ${
+                      className={`flex min-h-11 items-center gap-3.5 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all select-none ${
                         activo
                           ? "bg-emerald-500/10 text-emerald-400"
                           : "text-zinc-400 hover:bg-[#18181B] hover:text-zinc-200"
@@ -301,6 +348,28 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
                   );
                 })}
               </nav>
+            </div>
+
+            <div className="shrink-0 space-y-1.5 border-t border-[#2A2A2E] p-3.5">
+              {puedeInstalar && (
+                <button
+                  onClick={() => void handleInstalarDesdeDrawer()}
+                  className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-400 transition-all hover:bg-emerald-500/15 focus:outline-none"
+                >
+                  <Icono.Smartphone className="h-4.5 w-4.5 flex-shrink-0" />
+                  <span>Instalar como App</span>
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setMobileOpen(false);
+                  void cerrarSesion();
+                }}
+                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-red-400 transition-all hover:bg-red-500/5 hover:text-red-300 focus:outline-none"
+              >
+                <Icono.Logout className="h-4.5 w-4.5 flex-shrink-0" />
+                <span>Cerrar Sesión</span>
+              </button>
             </div>
           </div>
         </div>
@@ -316,9 +385,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
           onOpenMobile={() => setMobileOpen(true)}
           breadcrumbs={breadcrumbs}
         />
-        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 p-4 sm:p-6 md:p-8">
+        <main className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-3 pt-4 pb-24 sm:p-6 sm:pb-24 md:p-8 md:pb-8">
           {children}
         </main>
+        <MobileBottomNav area={area} onOpenMenu={() => setMobileOpen(true)} />
       </div>
     </div>
   );
