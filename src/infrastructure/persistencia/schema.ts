@@ -1377,3 +1377,39 @@ export const bibliotecaDocumento = pgTable("biblioteca_documento", {
   actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),
 });
+
+// ==========================================
+// Radar Técnico y Base de Conocimiento Viva (Fase 1)
+// ==========================================
+export const radarCapsula = pgTable("radar_capsula", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  entidadClave: varchar("entidad_clave", { length: 120 }).notNull(),
+  urlHash: varchar("url_hash", { length: 64 }).notNull(),
+  url: text("url").notNull(),
+  fuenteNombre: varchar("fuente_nombre", { length: 255 }).notNull(),
+  titulo: varchar("titulo", { length: 160 }).notNull(),
+  queEs: text("que_es").notNull(),
+  aplicacionComercial: text("aplicacion_comercial").notNull(),
+  problemaQueResuelve: text("problema_que_resuelve").default("").notNull(),
+  cambioRespectoAnterior: text("cambio_respecto_anterior"),
+  eje: varchar("eje", { length: 60 }).default("Otros").notNull(),
+  tags: jsonb("tags").default([]).notNull(), // string[]
+  relevancia: integer("relevancia").notNull(),
+  esHerramienta: boolean("es_herramienta").default(false).notNull(),
+  guardadaEnBanco: boolean("guardada_en_banco").default(false).notNull(),
+  vista: boolean("vista").default(false).notNull(),
+  enviadaAContenido: boolean("enviada_a_contenido").default(false).notNull(),
+  fechaPublicacion: timestamp("fecha_publicacion").defaultNow().notNull(),
+  fechaActualizacion: timestamp("fecha_actualizacion").defaultNow().notNull(),
+  version: integer("version").default(1).notNull(),
+});
+
+export const radarFuente = pgTable("radar_fuente", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  nombre: varchar("nombre", { length: 255 }).notNull(),
+  tipo: varchar("tipo", { length: 30 }).notNull(), // rss | google_news_rss | hn_algolia
+  urlOQuery: text("url_o_query").notNull(),
+  ejeSugerido: varchar("eje_sugerido", { length: 60 }).notNull(),
+  activa: boolean("activa").default(true).notNull(),
+  ultimaSincronizacion: timestamp("ultima_sincronizacion"),
+});

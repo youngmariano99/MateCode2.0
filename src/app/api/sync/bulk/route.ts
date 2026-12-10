@@ -69,6 +69,8 @@ const tableMapper: Record<string, any> = {
   recurso_oficina: schema.recursoOficina,
   progresion_niveles: schema.progresionNiveles,
   biblioteca_documento: schema.bibliotecaDocumento,
+  radar_capsula: schema.radarCapsula,
+  radar_fuente: schema.radarFuente,
 };
 
 const DATE_FIELDS = [
@@ -95,6 +97,8 @@ const DATE_FIELDS = [
   "proximoSeguimientoFecha",
   "proximoPasoFecha",
   "fechaPublicacion",
+  "fechaActualizacion",
+  "ultimaSincronizacion",
   "ultimoEjecutadoEn",
 ];
 

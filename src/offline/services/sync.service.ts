@@ -125,6 +125,8 @@ export const SyncService = {
     const recursoOficina = await db.recurso_oficina.toArray();
     const progresionNiveles = await db.progresion_niveles.toArray();
     const bibliotecaDocumento = await db.biblioteca_documento.toArray();
+    const radarCapsula = await db.radar_capsula.toArray();
+    const radarFuente = await db.radar_fuente.toArray();
 
     if (onProgress) onProgress("Subiendo respaldo a la nube...");
 
@@ -161,6 +163,8 @@ export const SyncService = {
       recurso_oficina: recursoOficina,
       progresion_niveles: progresionNiveles,
       biblioteca_documento: bibliotecaDocumento,
+      radar_capsula: radarCapsula,
+      radar_fuente: radarFuente,
     };
 
     let count = 0;

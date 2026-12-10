@@ -16,6 +16,10 @@ import {
   sumarDias,
 } from "../../domain/entidades/personal.entity";
 import { aprendizajeAcumulado } from "../../domain/entidades/contacto-frio-cinta.entity";
+import {
+  formatearReglasAlgoritmoRadar,
+  obtenerReglasAlgoritmoRedes,
+} from "./radar-contenido-puente.service";
 
 const NOMBRES_DIA = [
   "Lunes",
@@ -49,6 +53,11 @@ function lineaPieza(c: Contenido): string {
   return partes.join(" · ");
 }
 
+export interface OpcionesContextoContenido {
+  /** Incluir hasta 6 reglas vigentes del eje "Algoritmo Redes" del Radar (default: true). */
+  incluirReglasAlgoritmo?: boolean;
+}
+
 /**
  * Junta, para los prompts de la planificación de contenido, lo que la app ya
  * sabe: qué pasó en el resto del trabajo (tareas, proyectos, clientes nuevos,
@@ -57,7 +66,8 @@ function lineaPieza(c: Contenido): string {
  * de ESTA semana. Es lo que le da contexto a cada etapa.
  */
 export async function armarContextoContenido(
-  cicloId: string | undefined
+  cicloId: string | undefined,
+  opciones: OpcionesContextoContenido = {}
 ): Promise<ContextoContenidoPrompt> {
   const hoy = obtenerDiaTareaHoy();
   const ciclo = cicloId ? await db.ciclo_semanal.get(cicloId) : undefined;
@@ -214,6 +224,11 @@ export async function armarContextoContenido(
         .join(", ")
     : "";
 
+  const incluirReglas = opciones.incluirReglasAlgoritmo !== false;
+  const reglasAlgoritmoRadar = incluirReglas
+    ? formatearReglasAlgoritmoRadar(await obtenerReglasAlgoritmoRedes())
+    : "";
+
   return {
     etiquetaSemana: etiquetaSemana(lunes),
     diasSemana: NOMBRES_DIA.map((dia, i) => ({
@@ -226,5 +241,6 @@ export async function armarContextoContenido(
     ideas,
     piezas: piezas.map(lineaPieza),
     secciones: plantilla?.secciones ?? SECCIONES_GUION_DEFAULT,
+    reglasAlgoritmoRadar: reglasAlgoritmoRadar || undefined,
   };
 }

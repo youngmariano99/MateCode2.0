@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Radio } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../../../offline/dexie/db";
 import { Button } from "../button";
@@ -11,6 +12,7 @@ import { PanelSemanaContenido } from "./panel-semana-contenido";
 import { TablaPiezasSemana } from "./tabla-piezas-semana";
 import { ImportarConIA } from "./importar-con-ia";
 import { GestionarContenidoUseCase } from "../../../application/use-cases/contenido/gestionar-contenido.use-case";
+import { seleccionarReglasAlgoritmo } from "../../../application/servicios/radar-contenido-puente.service";
 import {
   estadoPasosPlanificacion,
   type EstadoPaso,
@@ -53,10 +55,17 @@ export const EstacionPlanificar: React.FC<{
     null
   );
   const [mensaje, setMensaje] = useState("");
+  const [incluirReglasRadar, setIncluirReglasRadar] = useState(true);
 
   const ciclo = useLiveQuery(() => db.ciclo_semanal.get(cicloId), [cicloId]);
   const ideas = useLiveQuery(() => db.idea_contenido.toArray()) ?? [];
   const contenidos = useLiveQuery(() => db.contenido.toArray()) ?? [];
+  const capsulasAlgoritmo =
+    useLiveQuery(
+      () => db.radar_capsula.where("eje").equals("Algoritmo Redes").toArray(),
+      []
+    ) ?? [];
+  const reglasAlgoritmo = seleccionarReglasAlgoritmo(capsulasAlgoritmo);
   const estado = estadoPasosPlanificacion(ciclo, ideas, contenidos, hoy);
   const preview = useLiveQuery(
     () => (limpiando ? useCase.previsualizarLimpieza(cicloId) : undefined),
@@ -85,6 +94,53 @@ export const EstacionPlanificar: React.FC<{
     setPaso(p);
     setModo("manual");
   };
+
+  const indicadorReglasRadar = (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2A2A2E] bg-[#141417] px-3.5 py-2.5">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Radio
+          className={`h-4 w-4 shrink-0 ${
+            reglasAlgoritmo.length > 0 && incluirReglasRadar
+              ? "text-emerald-400"
+              : "text-zinc-500"
+          }`}
+          strokeWidth={1.75}
+        />
+        <div className="min-w-0">
+          <p className="text-xs font-medium text-zinc-200">
+            Reglas de Algoritmo Redes (Radar)
+          </p>
+          <p className="text-[11px] text-zinc-500">
+            {reglasAlgoritmo.length > 0
+              ? `${reglasAlgoritmo.length} pauta(s) vigente(s) subordinadas a las 4 Leyes Cero.`
+              : "Sin cápsulas del eje Algoritmo Redes cargadas en el Radar."}
+          </p>
+        </div>
+      </div>
+      {reglasAlgoritmo.length > 0 && (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={incluirReglasRadar}
+          onClick={() => setIncluirReglasRadar((prev) => !prev)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#2A2A2E] bg-[#18181B] px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600"
+        >
+          <span
+            className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+              incluirReglasRadar ? "bg-emerald-500/80" : "bg-zinc-700"
+            }`}
+          >
+            <span
+              className={`inline-block h-3 w-3 rounded-full bg-white transition-transform ${
+                incluirReglasRadar ? "translate-x-3.5" : "translate-x-0.5"
+              }`}
+            />
+          </span>
+          <span>{incluirReglasRadar ? "Incluidas" : "Excluidas"}</span>
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -161,7 +217,12 @@ export const EstacionPlanificar: React.FC<{
             <PanelSemanaContenido cicloId={cicloId} />
           ) : (
             <>
-              <ImportarConIA cicloId={cicloId} etapa="plan" />
+              {indicadorReglasRadar}
+              <ImportarConIA
+                cicloId={cicloId}
+                etapa="plan"
+                incluirReglasAlgoritmo={incluirReglasRadar}
+              />
               <TablaPiezasSemana cicloId={cicloId} />
             </>
           )}
@@ -182,7 +243,12 @@ export const EstacionPlanificar: React.FC<{
               Ir a la estación Guion (escribir a mano)
             </Button>
           </div>
-          <ImportarConIA cicloId={cicloId} etapa="guiones" />
+          {indicadorReglasRadar}
+          <ImportarConIA
+            cicloId={cicloId}
+            etapa="guiones"
+            incluirReglasAlgoritmo={incluirReglasRadar}
+          />
           <TablaPiezasSemana cicloId={cicloId} />
         </div>
       )}

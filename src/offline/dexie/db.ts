@@ -67,6 +67,10 @@ import type {
 import type { RecursoOficina } from "../../domain/entidades/recurso-oficina.entity";
 import type { ProgresionNiveles } from "../../domain/entidades/progresion-niveles.entity";
 import type { BibliotecaDocumento } from "../../domain/entidades/biblioteca-documento.entity";
+import type {
+  RadarCapsula,
+  RadarFuente,
+} from "../../domain/entidades/radar.entity";
 
 export interface CatalogoErrorRow {
   codigo: string;
@@ -201,6 +205,10 @@ export class MateCodeDB extends Dexie {
 
   // Biblioteca / Base de Conocimiento (Manuales, Procedimientos y Bibliografía)
   public biblioteca_documento!: Table<BibliotecaDocumento, string>;
+
+  // Radar Técnico y Base de Conocimiento Viva (Fase 1)
+  public radar_capsula!: Table<RadarCapsula, string>;
+  public radar_fuente!: Table<RadarFuente, string>;
 
   constructor() {
     super("MateCodeLocalDB");
@@ -1261,6 +1269,13 @@ export class MateCodeDB extends Dexie {
     this.version(33).stores({
       biblioteca_documento:
         "id, tipo, categoria, fijado, areaId, procedimientoId, actualizadoEn, creadoEn",
+    });
+
+    // Radar Técnico y Base de Conocimiento Viva (compresión por entidadClave)
+    this.version(34).stores({
+      radar_capsula:
+        "id, entidadClave, urlHash, eje, fechaActualizacion, guardadaEnBanco, vista, relevancia",
+      radar_fuente: "id, tipo, ejeSugerido, activa",
     });
 
     this.on("populate", async () => {

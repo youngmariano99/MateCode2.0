@@ -48,15 +48,29 @@ const TEXTOS: Record<EtapaIA, { aviso: string; boton: string }> = {
 export const ImportarConIA: React.FC<{
   cicloId: string;
   etapa: EtapaIA;
-}> = ({ cicloId, etapa }) => {
+  /** Solo aplica a etapas "plan" y "guiones" (Puente 1 Radar → Contenido). */
+  incluirReglasAlgoritmo?: boolean;
+}> = ({ cicloId, etapa, incluirReglasAlgoritmo = true }) => {
   const [json, setJson] = useState("");
   const [prompt, setPrompt] = useState("");
+  const [promptConReglas, setPromptConReglas] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [trabajando, setTrabajando] = useState(false);
 
+  const aplicaReglasRadar = etapa === "plan" || etapa === "guiones";
+  const promptDesactualizado =
+    aplicaReglasRadar &&
+    Boolean(prompt) &&
+    promptConReglas !== null &&
+    promptConReglas !== incluirReglasAlgoritmo;
+
   const armar = async () => {
-    const ctx = await armarContextoContenido(cicloId);
+    const ctx = await armarContextoContenido(cicloId, {
+      incluirReglasAlgoritmo: aplicaReglasRadar
+        ? incluirReglasAlgoritmo
+        : false,
+    });
     setPrompt(
       etapa === "ideas"
         ? generarPromptIdeas(ctx)
@@ -64,6 +78,7 @@ export const ImportarConIA: React.FC<{
           ? generarPromptPlan(ctx)
           : generarPromptGuiones(ctx)
     );
+    setPromptConReglas(aplicaReglasRadar ? incluirReglasAlgoritmo : null);
   };
 
   const importar = async () => {
@@ -101,6 +116,7 @@ export const ImportarConIA: React.FC<{
       }
       setJson("");
       setPrompt("");
+      setPromptConReglas(null);
     } finally {
       setTrabajando(false);
     }
@@ -117,6 +133,12 @@ export const ImportarConIA: React.FC<{
       <Button variant="outline" onClick={armar} className="self-start">
         1 · Armar el prompt de este paso
       </Button>
+      {promptDesactualizado && (
+        <p className="text-xs text-amber-300">
+          Cambiaste la opción de reglas del Radar: volvé a tocar «1 · Armar el
+          prompt» para actualizar el texto antes de copiarlo.
+        </p>
+      )}
       {prompt && (
         <BotonPrompt etiqueta="2 · Copiar prompt" generar={() => prompt} />
       )}

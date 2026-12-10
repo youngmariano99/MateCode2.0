@@ -68,6 +68,8 @@ const tableMapper: Record<string, any> = {
   recurso_oficina: schema.recursoOficina,
   progresion_niveles: schema.progresionNiveles,
   biblioteca_documento: schema.bibliotecaDocumento,
+  radar_capsula: schema.radarCapsula,
+  radar_fuente: schema.radarFuente,
 };
 
 export async function POST(
@@ -148,6 +150,8 @@ export async function POST(
       "proximoSeguimientoFecha",
       "proximoPasoFecha",
       "fechaPublicacion",
+      "fechaActualizacion",
+      "ultimaSincronizacion",
       "ultimoEjecutadoEn",
     ];
     for (const field of dateFields) {

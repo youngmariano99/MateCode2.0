@@ -29,6 +29,8 @@ export interface ContextoContenidoPrompt {
   /** Piezas ya planificadas de esta semana, una línea por pieza. */
   piezas: string[];
   secciones: SeccionGuion[];
+  /** Reglas vigentes del eje "Algoritmo Redes" del Radar Técnico (solo Etapas 2 y 3). */
+  reglasAlgoritmoRadar?: string;
 }
 
 const SOP = `<sop_contenido>
@@ -86,6 +88,11 @@ ${c.piezas.length ? c.piezas.map((p) => `- ${p}`).join("\n") : "- (ninguna todav
 </lo_ya_decidido>`;
 }
 
+function bloqueReglasAlgoritmo(c: ContextoContenidoPrompt): string {
+  const texto = c.reglasAlgoritmoRadar?.trim();
+  return texto ? `\n\n${texto}` : "";
+}
+
 const ROL = `<rol>
 Sos el asistente de planificación de contenido de NODEXA. Seguís el procedimiento SOP-MKT-01 al pie de la letra. Ayudás a planificar la semana EN ETAPAS, sin saltar de una a la siguiente: cada etapa termina con un JSON que se importa a la app.
 </rol>`;
@@ -137,7 +144,7 @@ ${SOP}
 
 ${bloqueContexto(c)}
 
-${bloqueDecidido(c)}
+${bloqueDecidido(c)}${bloqueReglasAlgoritmo(c)}
 
 <etapa>
 ETAPA 2 de 3 — PLAN DE LA SEMANA. Partí de las ideas ya cargadas (arriba, en lo ya decidido).
@@ -185,7 +192,7 @@ ${SOP}
 
 ${bloqueContexto(c)}
 
-${bloqueDecidido(c)}
+${bloqueDecidido(c)}${bloqueReglasAlgoritmo(c)}
 
 <etapa>
 ETAPA 3 de 3 — GUIONES. Las piezas ya están planificadas (arriba, en lo ya decidido, con su tipo, pilar, persona, serie y keyword). Escribí los guiones de las piezas que yo te indique (por defecto, las que todavía no tienen guion), en lote.
