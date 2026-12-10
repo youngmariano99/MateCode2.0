@@ -1,6 +1,148 @@
 import { db } from "../dexie/db";
 import { MAX_INTENTOS_SYNC, QueueService } from "./queue.service";
 import { HttpClient } from "../../presentation/services/http-client";
+import {
+  clavePrimariaDeTabla,
+  normalizarRegistroDesdeRemoto,
+  TABLAS_SYNC_CANONICAS,
+  timestampActualizacionDeFila,
+} from "./sync-normalizer";
+
+export interface PullNubeResponse {
+  success: boolean;
+  timestamp: string;
+  datos: Record<string, Record<string, unknown>[]>;
+  eliminados?: Record<string, string[]>;
+  tablasConError?: { tabla: string; error: string }[];
+}
+
+export interface ResultadoPullNube {
+  nuevos: number;
+  actualizados: number;
+  eliminados: number;
+  tablasConError: { tabla: string; error: string }[];
+  timestamp: string;
+}
+
+const STORAGE_ULTIMO_PULL_KEY = "matecode_ultimo_pull_nube";
+
+const TABLAS_TESTIGO_DATOS_USUARIO = [
+  "area_personal",
+  "proyectos",
+  "actividad",
+  "plantilla_rutina",
+  "potencial_cliente",
+  "radar_capsula",
+  "biblioteca_documento",
+  "ciclo_semanal",
+] as const;
+
+export function obtenerUltimoPullNube(): string | null {
+  if (typeof window === "undefined") return null;
+  return window.localStorage.getItem(STORAGE_ULTIMO_PULL_KEY);
+}
+
+export function registrarUltimoPullNube(timestampIso: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(STORAGE_ULTIMO_PULL_KEY, timestampIso);
+}
+
+/**
+ * Aplica en Dexie el payload recibido desde GET /api/sync/pull respetando:
+ * 1. Registros con cambios pendientes en `cola_eventos` nunca se pisan ni borran.
+ * 2. Resolución last-write-wins por `actualizadoEn` / `fechaActualizacion`: si la
+ *    copia local es estrictamente más nueva que la remota, se conserva la local.
+ * 3. Eliminaciones lógicas recientes (`eliminados`) se reflejan en Dexie si el
+ *    registro existía localmente y no tiene eventos pendientes.
+ */
+export async function aplicarPullEnDexie(
+  respuesta: PullNubeResponse,
+  pendientesSet: Set<string>
+): Promise<ResultadoPullNube> {
+  let nuevos = 0;
+  let actualizados = 0;
+  let eliminados = 0;
+
+  const tablasDisponibles = new Set(db.tables.map((t) => t.name));
+
+  for (const tabla of TABLAS_SYNC_CANONICAS) {
+    if (!tablasDisponibles.has(tabla)) continue;
+
+    const dexieTable = db.table(tabla);
+    const pkField = clavePrimariaDeTabla(tabla);
+    const filasRemotas = respuesta.datos?.[tabla] ?? [];
+    const idsEliminadosRemotos = respuesta.eliminados?.[tabla] ?? [];
+
+    if (filasRemotas.length === 0 && idsEliminadosRemotos.length === 0) {
+      continue;
+    }
+
+    const localesArr = (await dexieTable.toArray()) as Record<
+      string,
+      unknown
+    >[];
+    const localesMap = new Map<string, Record<string, unknown>>();
+    for (const loc of localesArr) {
+      const pk = loc[pkField];
+      if (pk !== undefined && pk !== null) {
+        localesMap.set(String(pk), loc);
+      }
+    }
+
+    const aGuardar: Record<string, unknown>[] = [];
+    for (const rawRow of filasRemotas) {
+      const normalizada = normalizarRegistroDesdeRemoto(tabla, rawRow);
+      const pkVal = normalizada[pkField];
+      if (pkVal === undefined || pkVal === null || pkVal === "") continue;
+      const pkStr = String(pkVal);
+
+      if (pendientesSet.has(`${tabla}::${pkStr}`)) {
+        continue;
+      }
+
+      const local = localesMap.get(pkStr);
+      if (!local) {
+        aGuardar.push(normalizada);
+        nuevos++;
+        continue;
+      }
+
+      const tsLocal = timestampActualizacionDeFila(local);
+      const tsRemoto = timestampActualizacionDeFila(normalizada);
+      if (tsLocal !== null && tsRemoto !== null && tsLocal > tsRemoto) {
+        continue;
+      }
+
+      aGuardar.push(normalizada);
+      actualizados++;
+    }
+
+    if (aGuardar.length > 0) {
+      await dexieTable.bulkPut(aGuardar);
+    }
+
+    if (idsEliminadosRemotos.length > 0) {
+      const aBorrar: string[] = [];
+      for (const idElim of idsEliminadosRemotos) {
+        if (!localesMap.has(idElim)) continue;
+        if (pendientesSet.has(`${tabla}::${idElim}`)) continue;
+        aBorrar.push(idElim);
+      }
+      if (aBorrar.length > 0) {
+        await dexieTable.bulkDelete(aBorrar);
+        eliminados += aBorrar.length;
+      }
+    }
+  }
+
+  return {
+    nuevos,
+    actualizados,
+    eliminados,
+    tablasConError: respuesta.tablasConError ?? [],
+    timestamp: respuesta.timestamp || new Date().toISOString(),
+  };
+}
 
 export const SyncService = {
   /**
@@ -81,99 +223,98 @@ export const SyncService = {
     return { exitosos, fallidos };
   },
 
+  /**
+   * Detecta si el dispositivo actual no tiene datos creados por el usuario
+   * (ej. celular recién abierto donde solo corrió el seed inicial de catálogos).
+   */
+  esDispositivoSinDatosUsuario: async (): Promise<boolean> => {
+    const conteos = await Promise.all(
+      TABLAS_TESTIGO_DATOS_USUARIO.map((tabla) => db.table(tabla).count())
+    );
+    return conteos.every((c) => c === 0);
+  },
+
+  /**
+   * Descarga todas las tablas activas desde Supabase (GET /api/sync/pull) y las
+   * fusiona en IndexedDB sin pisar cambios locales pendientes ni versiones más
+   * nuevas. Ideal para hidratar el celular o traer cambios hechos en la PC.
+   */
+  bajarDesdeSupabase: async (
+    onProgress?: (msg: string) => void,
+    opciones?: { subirAntes?: boolean }
+  ): Promise<ResultadoPullNube> => {
+    if (opciones?.subirAntes !== false) {
+      const pendientesPrevios = await QueueService.obtenerPendientes();
+      if (pendientesPrevios.length > 0) {
+        if (onProgress) onProgress("Subiendo cambios locales pendientes...");
+        await SyncService.sincronizar();
+      }
+    }
+
+    const pendientesRestantes = await QueueService.obtenerPendientes();
+    const pendientesSet = new Set(
+      pendientesRestantes.map((e) => `${e.tabla}::${e.registroId}`)
+    );
+
+    if (onProgress) onProgress("Descargando datos desde Supabase...");
+    const respuesta = await HttpClient.get<PullNubeResponse>("/sync/pull", {
+      timeout: 60000,
+    });
+
+    if (!respuesta || !respuesta.datos) {
+      throw new Error("Respuesta inválida del servidor al descargar datos.");
+    }
+
+    if (onProgress) onProgress("Aplicando cambios en base local...");
+    const resultado = await aplicarPullEnDexie(respuesta, pendientesSet);
+
+    registrarUltimoPullNube(resultado.timestamp);
+
+    await db.logs_sincronizacion.add({
+      tipo: resultado.tablasConError.length === 0 ? "exito" : "error",
+      mensaje: `Descarga desde nube: ${resultado.nuevos} nuevos, ${resultado.actualizados} actualizados, ${resultado.eliminados} eliminados${
+        resultado.tablasConError.length > 0
+          ? ` (${resultado.tablasConError.length} tabla(s) con error)`
+          : ""
+      }.`,
+      fecha: Date.now(),
+    });
+
+    if (onProgress) onProgress("Descarga completada.");
+    return resultado;
+  },
+
+  /**
+   * Sube el 100% de las tablas sincronizables locales (51 tablas canónicas)
+   * hacia Supabase en lotes de 50 registros vía POST /api/sync/bulk.
+   */
   respaldarTodoEnSupabase: async (
     onProgress?: (msg: string) => void
   ): Promise<void> => {
     if (onProgress) onProgress("Leyendo datos locales...");
 
-    // Leer tablas principales deIndexedDB
-    const proyectos = await db.proyectos.toArray();
-    const epicas = await db.epicas.toArray();
-    const sprints = await db.sprints.toArray();
-    const historias = await db.historias.toArray();
-    const tareas = await db.tareas.toArray();
-    const taskExecutions = await db.task_executions.toArray();
-    const proyectoContexto = await db.proyecto_contexto.toArray();
-    const proyectoDesignSystem = await db.proyecto_design_system.toArray();
-    const proyectoEstadoTecnico = await db.proyecto_estado_tecnico.toArray();
-    const proyectoConfigAutomatizacion =
-      await db.proyecto_config_automatizacion.toArray();
-    const taskExecutionCheckpoints =
-      await db.task_execution_checkpoints.toArray();
+    const tablasDisponibles = new Set(db.tables.map((t) => t.name));
+    const datasets: [string, Record<string, unknown>[]][] = [];
 
-    // Tablas CRM
-    const clientes = await db.clientes.toArray();
-    const contactos = await db.contactos.toArray();
-    const contratos = await db.contratos.toArray();
-    const pagos = await db.pagos.toArray();
+    for (const tabla of TABLAS_SYNC_CANONICAS) {
+      if (!tablasDisponibles.has(tabla)) continue;
+      const rows = (await db.table(tabla).toArray()) as Record<
+        string,
+        unknown
+      >[];
+      if (rows.length > 0) {
+        datasets.push([tabla, rows]);
+      }
+    }
 
-    // Tablas Personal y Hábitos
-    const areaPersonal = await db.area_personal.toArray();
-    const objetivoCuantificable = await db.objetivo_cuantificable.toArray();
-    const proyectoPersonal = await db.proyecto_personal.toArray();
-    const entregable = await db.entregable.toArray();
-    const actividad = await db.actividad.toArray();
-    const fasePersonal = await db.fase_personal.toArray();
-    const personalHistorial = await db.personal_historial.toArray();
-    const procedimiento = await db.procedimiento.toArray();
-    const ejecucionProcedimiento = await db.ejecucion_procedimiento.toArray();
-    const inboxItem = await db.inbox_item.toArray();
-    const tareaDiaria = await db.tarea_diaria.toArray();
-    const tareaPendiente = await db.tarea_pendiente.toArray();
-    const habitoDefinicion = await db.habito_definicion.toArray();
-    const habitoRegistro = await db.habito_registro.toArray();
-    const recursoOficina = await db.recurso_oficina.toArray();
-    const progresionNiveles = await db.progresion_niveles.toArray();
-    const bibliotecaDocumento = await db.biblioteca_documento.toArray();
-    const radarCapsula = await db.radar_capsula.toArray();
-    const radarFuente = await db.radar_fuente.toArray();
-
-    if (onProgress) onProgress("Subiendo respaldo a la nube...");
-
-    const datasets = {
-      proyectos,
-      epicas,
-      sprints,
-      historias,
-      tareas,
-      task_executions: taskExecutions,
-      proyecto_contexto: proyectoContexto,
-      proyecto_design_system: proyectoDesignSystem,
-      proyecto_estado_tecnico: proyectoEstadoTecnico,
-      proyecto_config_automatizacion: proyectoConfigAutomatizacion,
-      task_execution_checkpoints: taskExecutionCheckpoints,
-      clientes,
-      contactos,
-      contratos,
-      pagos,
-      area_personal: areaPersonal,
-      objetivo_cuantificable: objetivoCuantificable,
-      proyecto_personal: proyectoPersonal,
-      entregable,
-      actividad,
-      fase_personal: fasePersonal,
-      personal_historial: personalHistorial,
-      procedimiento,
-      ejecucion_procedimiento: ejecucionProcedimiento,
-      inbox_item: inboxItem,
-      tarea_diaria: tareaDiaria,
-      tarea_pendiente: tareaPendiente,
-      habito_definicion: habitoDefinicion,
-      habito_registro: habitoRegistro,
-      recurso_oficina: recursoOficina,
-      progresion_niveles: progresionNiveles,
-      biblioteca_documento: bibliotecaDocumento,
-      radar_capsula: radarCapsula,
-      radar_fuente: radarFuente,
-    };
+    if (onProgress) onProgress("Subiendo respaldo completo a la nube...");
 
     let count = 0;
-    const total = Object.keys(datasets).length;
+    const total = datasets.length;
     const BATCH_SIZE = 50;
 
-    for (const [table, records] of Object.entries(datasets)) {
+    for (const [table, records] of datasets) {
       count++;
-      if (!records || records.length === 0) continue;
 
       if (records.length > BATCH_SIZE) {
         const totalBatches = Math.ceil(records.length / BATCH_SIZE);
@@ -221,8 +362,8 @@ export const SyncService = {
       }
     }
 
-    // Si el respaldo completo subió a Supabase sin errores, la cola de eventos
-    // locales pendientes queda obsoleta (el servidor ya tiene el estado final).
+    // Si el respaldo completo de TODAS las tablas subió a Supabase sin errores,
+    // la cola de eventos locales pendientes queda obsoleta.
     await QueueService.vaciar();
 
     if (onProgress) onProgress("Respaldo completado exitosamente.");

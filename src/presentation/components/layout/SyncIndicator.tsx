@@ -1,22 +1,24 @@
 "use client";
 
 import React, { useState } from "react";
+import { CloudDownload, CloudUpload } from "lucide-react";
 import { useOffline } from "../../../offline/hooks/useOffline";
 import { useSync } from "../../../offline/hooks/useSync";
 import { useQueue } from "../../../offline/hooks/useQueue";
-import { CloudUpload } from "lucide-react";
 import { useToast } from "../../../presentation/hooks/useToast";
 import { SyncService } from "../../../offline/services/sync.service";
 
 export const SyncIndicator: React.FC = () => {
   const { online } = useOffline();
-  const { sincronizando } = useSync();
+  const { sincronizando, descargando, bajarDesdeSupabase } = useSync();
   const { cantidadPendientes } = useQueue();
   const { mostrarToast } = useToast();
   const [respaldando, setRespaldando] = useState(false);
 
+  const ocupado = respaldando || descargando;
+
   const handleRespaldarCompleto = async () => {
-    if (respaldando) return;
+    if (ocupado) return;
     if (!online) {
       mostrarToast("No hay conexión a internet para respaldar.", "error");
       return;
@@ -28,7 +30,7 @@ export const SyncIndicator: React.FC = () => {
         mostrarToast(msg, "info");
       });
       mostrarToast(
-        "¡Respaldo completo guardado en Supabase con éxito!",
+        "Respaldo completo guardado en Supabase con éxito.",
         "exito"
       );
     } catch (err: unknown) {
@@ -40,12 +42,17 @@ export const SyncIndicator: React.FC = () => {
     }
   };
 
+  const handleTraerDeNube = async () => {
+    if (ocupado) return;
+    await bajarDesdeSupabase({ silencioso: false });
+  };
+
   return (
-    <div className="flex shrink-0 items-center gap-2 whitespace-nowrap select-none sm:gap-4">
+    <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap select-none sm:gap-3">
       <div className="flex items-center gap-2">
         <div
           className={`h-2.5 w-2.5 shrink-0 rounded-full transition-all duration-300 ${
-            sincronizando
+            sincronizando || descargando || respaldando
               ? "animate-pulse bg-amber-400 shadow-md shadow-amber-500/50"
               : !online
                 ? "bg-red-500"
@@ -53,34 +60,66 @@ export const SyncIndicator: React.FC = () => {
           }`}
         />
         <span className="hidden font-mono text-xs font-bold text-zinc-400 sm:inline">
-          {sincronizando
-            ? "Sincronizando..."
-            : !online
-              ? "Sin conexión"
-              : cantidadPendientes > 0
-                ? `${cantidadPendientes} pendiente${
-                    cantidadPendientes > 1 ? "s" : ""
-                  }`
-                : "Conectado"}
+          {descargando
+            ? "Descargando..."
+            : respaldando
+              ? "Respaldando..."
+              : sincronizando
+                ? "Sincronizando..."
+                : !online
+                  ? "Sin conexión"
+                  : cantidadPendientes > 0
+                    ? `${cantidadPendientes} pendiente${
+                        cantidadPendientes > 1 ? "s" : ""
+                      }`
+                    : "Conectado"}
         </span>
       </div>
 
       {online && (
-        <button
-          onClick={handleRespaldarCompleto}
-          disabled={respaldando}
-          className={`flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap text-zinc-300 transition-all duration-200 hover:bg-zinc-800 hover:text-white ${
-            respaldando
-              ? "animate-pulse cursor-not-allowed opacity-50"
-              : "cursor-pointer"
-          }`}
-          title="Respaldar todos los datos locales en Supabase"
-        >
-          <CloudUpload className="h-3.5 w-3.5 shrink-0" />
-          <span className="hidden md:inline">
-            {respaldando ? "Respaldando..." : "Respaldar Nube"}
-          </span>
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => void handleTraerDeNube()}
+            disabled={ocupado}
+            aria-label="Traer datos desde Supabase"
+            className={`inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap text-zinc-300 transition-all duration-200 hover:bg-zinc-800 hover:text-white ${
+              ocupado
+                ? "animate-pulse cursor-not-allowed opacity-50"
+                : "cursor-pointer"
+            }`}
+            title="Descargar últimos datos desde Supabase a este dispositivo"
+          >
+            <CloudDownload
+              className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5"
+              strokeWidth={1.75}
+            />
+            <span className="hidden md:inline">
+              {descargando ? "Trayendo..." : "Traer Nube"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void handleRespaldarCompleto()}
+            disabled={ocupado}
+            aria-label="Respaldar datos locales en Supabase"
+            className={`inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold whitespace-nowrap text-zinc-300 transition-all duration-200 hover:bg-zinc-800 hover:text-white ${
+              ocupado
+                ? "animate-pulse cursor-not-allowed opacity-50"
+                : "cursor-pointer"
+            }`}
+            title="Respaldar todos los datos locales en Supabase"
+          >
+            <CloudUpload
+              className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5"
+              strokeWidth={1.75}
+            />
+            <span className="hidden md:inline">
+              {respaldando ? "Respaldando..." : "Respaldar Nube"}
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );
