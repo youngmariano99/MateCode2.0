@@ -34,6 +34,11 @@ export const MENU_PROFESIONAL: MenuItem[] = [
     href: "/dashboard/contacto-frio",
     icono: Icono.Contactos,
   },
+  {
+    label: "Postulaciones",
+    href: "/dashboard/postulaciones",
+    icono: Icono.Briefcase,
+  },
   { label: "IA", href: "/dashboard/ia", icono: Icono.IA },
   {
     label: "Configuración",

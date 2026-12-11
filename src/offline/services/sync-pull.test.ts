@@ -25,12 +25,13 @@ describe("Sincronización bidireccional (Pull + Push 51 tablas)", () => {
     await db.potencial_cliente.clear();
     await db.biblioteca_documento.clear();
     await db.ciclo_semanal.clear();
+    await db.postulacion_laboral.clear();
     await db.cola_eventos.clear();
   });
 
   test("Todas las tablas de TABLAS_SYNC_CANONICAS existen en MateCodeDB e incluyen las 23 antes omitidas", () => {
     const nombresDexie = new Set(db.tables.map((t) => t.name));
-    assert.strictEqual(TABLAS_SYNC_CANONICAS.length, 51);
+    assert.strictEqual(TABLAS_SYNC_CANONICAS.length, 52);
 
     for (const tabla of TABLAS_SYNC_CANONICAS) {
       assert.ok(
@@ -56,6 +57,7 @@ describe("Sincronización bidireccional (Pull + Push 51 tablas)", () => {
       "catalogo_etiquetas",
       "sesion_trabajo",
       "configuracion_oficina",
+      "postulacion_laboral",
     ];
     for (const tabla of antesOmitidas) {
       assert.ok(

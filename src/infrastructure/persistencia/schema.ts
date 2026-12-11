@@ -1413,3 +1413,27 @@ export const radarFuente = pgTable("radar_fuente", {
   activa: boolean("activa").default(true).notNull(),
   ultimaSincronizacion: timestamp("ultima_sincronizacion"),
 });
+
+// ==========================================
+// Postulaciones Laborales (tracking minimalista manual + JSON/IA)
+// ==========================================
+export const postulacionLaboral = pgTable("postulacion_laboral", {
+  id: varchar("id", { length: 255 }).primaryKey(),
+  empresa: varchar("empresa", { length: 180 }).notNull(),
+  puesto: varchar("puesto", { length: 220 }).notNull(),
+  rol: varchar("rol", { length: 80 }).default("Otro").notNull(),
+  estado: varchar("estado", { length: 30 }).default("Postulada").notNull(),
+  fechaPostulacion: varchar("fecha_postulacion", { length: 10 }).notNull(),
+  urlOferta: text("url_oferta"),
+  plataforma: varchar("plataforma", { length: 40 }),
+  modalidad: varchar("modalidad", { length: 30 }),
+  cvUsado: varchar("cv_usado", { length: 160 }),
+  contacto: varchar("contacto", { length: 200 }),
+  diaSeguimiento: varchar("dia_seguimiento", { length: 10 }),
+  proximoPaso: varchar("proximo_paso", { length: 280 }),
+  remuneracion: varchar("remuneracion", { length: 120 }),
+  notas: text("notas"),
+  creadoEn: timestamp("creado_en").defaultNow().notNull(),
+  actualizadoEn: timestamp("actualizado_en").defaultNow().notNull(),
+  eliminadoEn: timestamp("eliminado_en"),
+});

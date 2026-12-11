@@ -71,6 +71,7 @@ const tableMapper: Record<string, any> = {
   biblioteca_documento: schema.bibliotecaDocumento,
   radar_capsula: schema.radarCapsula,
   radar_fuente: schema.radarFuente,
+  postulacion_laboral: schema.postulacionLaboral,
 };
 
 const DATE_FIELDS = [

@@ -142,6 +142,7 @@ export const TABLAS_SYNC_CANONICAS = [
   "biblioteca_documento",
   "radar_capsula",
   "radar_fuente",
+  "postulacion_laboral",
 ] as const;
 
 export type TablaSyncCanonica = (typeof TABLAS_SYNC_CANONICAS)[number];

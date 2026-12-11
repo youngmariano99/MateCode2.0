@@ -71,6 +71,7 @@ import type {
   RadarCapsula,
   RadarFuente,
 } from "../../domain/entidades/radar.entity";
+import type { PostulacionLaboral } from "../../domain/entidades/postulacion-laboral.entity";
 
 export interface CatalogoErrorRow {
   codigo: string;
@@ -209,6 +210,9 @@ export class MateCodeDB extends Dexie {
   // Radar Técnico y Base de Conocimiento Viva (Fase 1)
   public radar_capsula!: Table<RadarCapsula, string>;
   public radar_fuente!: Table<RadarFuente, string>;
+
+  // Postulaciones Laborales (tracking minimalista manual + JSON/IA)
+  public postulacion_laboral!: Table<PostulacionLaboral, string>;
 
   constructor() {
     super("MateCodeLocalDB");
@@ -1276,6 +1280,12 @@ export class MateCodeDB extends Dexie {
       radar_capsula:
         "id, entidadClave, urlHash, eje, fechaActualizacion, guardadaEnBanco, vista, relevancia",
       radar_fuente: "id, tipo, ejeSugerido, activa",
+    });
+
+    // Postulaciones Laborales (seguimiento por estado, rol y fecha)
+    this.version(35).stores({
+      postulacion_laboral:
+        "id, estado, rol, fechaPostulacion, diaSeguimiento, actualizadoEn, creadoEn",
     });
 
     this.on("populate", async () => {

@@ -35,6 +35,7 @@ const TABLAS_TESTIGO_DATOS_USUARIO = [
   "radar_capsula",
   "biblioteca_documento",
   "ciclo_semanal",
+  "postulacion_laboral",
 ] as const;
 
 export function obtenerUltimoPullNube(): string | null {
