@@ -368,7 +368,25 @@ export const StandardSelector: React.FC<StandardSelectorProps> = ({
 
   const importarJSON = () => {
     try {
-      const parsed = JSON.parse(jsonText);
+      const trimmed = jsonText.trim();
+      const fenceMatch = /```(?:json)?\s*([\s\S]*?)```/i.exec(trimmed);
+      let candidato = fenceMatch ? fenceMatch[1].trim() : trimmed;
+      const inicio = candidato.indexOf("{");
+      const fin = candidato.lastIndexOf("}");
+      if (inicio !== -1 && fin > inicio) {
+        candidato = candidato.slice(inicio, fin + 1);
+      }
+
+      const parsedRaw = JSON.parse(candidato);
+      const parsed =
+        parsedRaw &&
+        typeof parsedRaw === "object" &&
+        !Array.isArray(parsedRaw) &&
+        parsedRaw.estandares &&
+        typeof parsedRaw.estandares === "object"
+          ? parsedRaw.estandares
+          : parsedRaw;
+
       const newCustoms: Record<string, string> = {};
       const importedEstandares: Record<string, string[]> = { ...estandares };
 
@@ -382,7 +400,14 @@ export const StandardSelector: React.FC<StandardSelectorProps> = ({
               .replace(/\b\w/g, (l) => l.toUpperCase());
             newCustoms[k] = label;
           }
-          importedEstandares[k] = v as string[];
+          importedEstandares[k] = Array.from(
+            new Set(
+              v
+                .filter((x): x is string => typeof x === "string")
+                .map((x) => x.trim())
+                .filter(Boolean)
+            )
+          );
         }
       });
 

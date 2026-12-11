@@ -389,11 +389,14 @@ export default function ProyectosPage() {
       case "stack":
         return (
           <StackSelector
+            key={proyectoSeleccionado.id}
             proyectoId={proyectoSeleccionado.id}
             initialStack={proyectoSeleccionado.stack}
-            onSave={async (stack) => {
+            onSave={async (stack, opciones) => {
               await handleSaveTechnical({ stack });
-              setDrawerAbierto(false);
+              if (opciones?.cerrar !== false) {
+                setDrawerAbierto(false);
+              }
             }}
           />
         );
