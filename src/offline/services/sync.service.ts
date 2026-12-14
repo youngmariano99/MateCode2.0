@@ -332,6 +332,7 @@ export const SyncService = {
             const res = await HttpClient.post<{
               success: boolean;
               message: string;
+              tablasConError?: { tabla: string; error: string }[];
             }>(
               "/sync/bulk",
               {
@@ -340,8 +341,9 @@ export const SyncService = {
               { timeout: 60000 }
             );
             if (!res.success) {
+              const detalle = res.tablasConError?.[0]?.error || res.message;
               throw new Error(
-                `Tabla ${table} (lote ${batchIndex}): ${res.message}`
+                `Tabla ${table} (lote ${batchIndex}): ${detalle}`
               );
             }
           }
@@ -352,6 +354,7 @@ export const SyncService = {
           const res = await HttpClient.post<{
             success: boolean;
             message: string;
+            tablasConError?: { tabla: string; error: string }[];
           }>(
             "/sync/bulk",
             {
@@ -360,7 +363,8 @@ export const SyncService = {
             { timeout: 60000 }
           );
           if (!res.success) {
-            throw new Error(`Tabla ${table}: ${res.message}`);
+            const detalle = res.tablasConError?.[0]?.error || res.message;
+            throw new Error(`Tabla ${table}: ${detalle}`);
           }
         }
       } catch (err: unknown) {

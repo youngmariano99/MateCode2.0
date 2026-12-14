@@ -146,6 +146,22 @@ const UUID_OPTIONAL_FIELDS = [
   "eliminadoPor",
 ];
 
+function extraerMensajeErrorPg(err: unknown): string {
+  if (!err || typeof err !== "object") return String(err);
+  const e = err as {
+    message?: string;
+    detail?: string;
+    code?: string;
+    cause?: { message?: string; detail?: string; code?: string };
+  };
+  const causa = e.cause?.message || e.cause?.detail;
+  const codigo = e.cause?.code || e.code;
+  if (causa) {
+    return `${codigo ? `[${codigo}] ` : ""}${causa}${e.cause?.detail && e.cause.detail !== causa ? ` (${e.cause.detail})` : ""}`;
+  }
+  return e.message || String(err);
+}
+
 function normalizarPayload(
   table: string,
   record: Record<string, unknown>
@@ -160,11 +176,15 @@ function normalizarPayload(
       (typeof dbPayload.nombre === "string" && dbPayload.nombre.trim()) ||
       "Sin nombre";
     dbPayload.nombreComercial = nombreFallback;
+    if (dbPayload.latitud === "") dbPayload.latitud = null;
+    if (dbPayload.longitud === "") dbPayload.longitud = null;
   }
 
   for (const field of DATE_FIELDS) {
     const val = dbPayload[field];
-    if (val !== undefined && val !== null && val !== "") {
+    if (val === "") {
+      dbPayload[field] = null;
+    } else if (val !== undefined && val !== null) {
       if (typeof val === "number" || typeof val === "string") {
         const parsedDate = new Date(val);
         dbPayload[field] = isNaN(parsedDate.getTime()) ? null : parsedDate;
@@ -327,7 +347,7 @@ export async function POST(req: NextRequest) {
         });
         tablasOk.push(table);
       } catch (err: unknown) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = extraerMensajeErrorPg(err);
         console.error(`Error en respaldo en lote de la tabla ${table}:`, err);
         tablasConError.push({ tabla: table, error: message });
       }

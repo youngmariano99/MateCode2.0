@@ -135,6 +135,8 @@ export async function POST(
         (typeof dbPayload.nombre === "string" && dbPayload.nombre.trim()) ||
         "Sin nombre";
       dbPayload.nombreComercial = nombreFallback;
+      if (dbPayload.latitud === "") dbPayload.latitud = null;
+      if (dbPayload.longitud === "") dbPayload.longitud = null;
     }
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -181,7 +183,9 @@ export async function POST(
     ];
     for (const field of dateFields) {
       const val = dbPayload[field];
-      if (val !== undefined && val !== null && val !== "") {
+      if (val === "") {
+        dbPayload[field] = null;
+      } else if (val !== undefined && val !== null) {
         if (typeof val === "number" || typeof val === "string") {
           const parsedDate = new Date(val);
           if (!isNaN(parsedDate.getTime())) {
@@ -298,7 +302,15 @@ export async function POST(
     });
   } catch (error: unknown) {
     console.error("Error en sincronización individual:", error);
-    const message = error instanceof Error ? error.message : String(error);
+    const e = error as {
+      message?: string;
+      cause?: { message?: string; code?: string };
+    };
+    const message = e?.cause?.message
+      ? `${e.cause.code ? `[${e.cause.code}] ` : ""}${e.cause.message}`
+      : error instanceof Error
+        ? error.message
+        : String(error);
     return NextResponse.json(
       { error: message || "Error interno del servidor." },
       { status: 500 }
