@@ -313,54 +313,66 @@ export const SyncService = {
     let count = 0;
     const total = datasets.length;
     const BATCH_SIZE = 50;
+    const erroresTablas: string[] = [];
 
     for (const [table, records] of datasets) {
       count++;
 
-      if (records.length > BATCH_SIZE) {
-        const totalBatches = Math.ceil(records.length / BATCH_SIZE);
-        for (let i = 0; i < records.length; i += BATCH_SIZE) {
-          const batchIndex = Math.floor(i / BATCH_SIZE) + 1;
-          const chunk = records.slice(i, i + BATCH_SIZE);
-          if (onProgress) {
-            onProgress(
-              `Sincronizando ${table} (lote ${batchIndex}/${totalBatches})...`
+      try {
+        if (records.length > BATCH_SIZE) {
+          const totalBatches = Math.ceil(records.length / BATCH_SIZE);
+          for (let i = 0; i < records.length; i += BATCH_SIZE) {
+            const batchIndex = Math.floor(i / BATCH_SIZE) + 1;
+            const chunk = records.slice(i, i + BATCH_SIZE);
+            if (onProgress) {
+              onProgress(
+                `Sincronizando ${table} (lote ${batchIndex}/${totalBatches})...`
+              );
+            }
+            const res = await HttpClient.post<{
+              success: boolean;
+              message: string;
+            }>(
+              "/sync/bulk",
+              {
+                [table]: chunk,
+              },
+              { timeout: 60000 }
             );
+            if (!res.success) {
+              throw new Error(
+                `Tabla ${table} (lote ${batchIndex}): ${res.message}`
+              );
+            }
           }
+        } else {
+          if (onProgress)
+            onProgress(`Sincronizando tabla ${table} (${count}/${total})...`);
+
           const res = await HttpClient.post<{
             success: boolean;
             message: string;
           }>(
             "/sync/bulk",
             {
-              [table]: chunk,
+              [table]: records,
             },
             { timeout: 60000 }
           );
           if (!res.success) {
-            throw new Error(
-              `Tabla ${table} (lote ${batchIndex}): ${res.message}`
-            );
+            throw new Error(`Tabla ${table}: ${res.message}`);
           }
         }
-      } else {
-        if (onProgress)
-          onProgress(`Sincronizando tabla ${table} (${count}/${total})...`);
-
-        const res = await HttpClient.post<{
-          success: boolean;
-          message: string;
-        }>(
-          "/sync/bulk",
-          {
-            [table]: records,
-          },
-          { timeout: 60000 }
-        );
-        if (!res.success) {
-          throw new Error(`Tabla ${table}: ${res.message}`);
-        }
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        erroresTablas.push(msg);
       }
+    }
+
+    if (erroresTablas.length > 0) {
+      throw new Error(
+        `${erroresTablas.length} tabla(s) con error: ${erroresTablas.slice(0, 3).join(" | ")}`
+      );
     }
 
     // Si el respaldo completo de TODAS las tablas subió a Supabase sin errores,

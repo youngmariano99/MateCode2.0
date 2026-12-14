@@ -127,6 +127,30 @@ export async function POST(
 
     // Normalizar payload (Date objects)
     const dbPayload = { ...payload };
+    if (table === "clientes") {
+      const nombreFallback =
+        (typeof dbPayload.nombreComercial === "string" &&
+          dbPayload.nombreComercial.trim()) ||
+        (typeof dbPayload.empresa === "string" && dbPayload.empresa.trim()) ||
+        (typeof dbPayload.nombre === "string" && dbPayload.nombre.trim()) ||
+        "Sin nombre";
+      dbPayload.nombreComercial = nombreFallback;
+    }
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    for (const uuidField of [
+      "agenciaId",
+      "responsableId",
+      "usuarioId",
+      "creadoPor",
+      "actualizadoPor",
+      "eliminadoPor",
+    ]) {
+      const val = dbPayload[uuidField];
+      if (typeof val === "string" && !uuidRegex.test(val)) {
+        dbPayload[uuidField] = null;
+      }
+    }
     const dateFields = [
       "creadoEn",
       "actualizadoEn",

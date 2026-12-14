@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fechaISOEnBuenosAires } from "./personal.entity";
+import { sumarDias } from "./personal.entity";
 
 // ============================================================================
 // El Acordeón: hábitos en 3 niveles (MIN/MED/MAX) — nunca se penaliza
@@ -133,4 +133,92 @@ export function requiereMinimoObligatorio(
   const diaCreacionISO = new Date(habito.creadoEn).toISOString().slice(0, 10);
   const existiaAyer = diaCreacionISO <= ayerISO;
   return existiaAyer && aplicaHoy(habito, ayerISO) && !registroAyer;
+}
+
+/**
+ * Un hábito cuenta como cumplido si se registró al menos MIN (MIN, MED o MAX).
+ */
+export function esCumplidoHabito(nivel?: NivelHabito): boolean {
+  return nivel === "MIN" || nivel === "MED" || nivel === "MAX";
+}
+
+/**
+ * Devuelve los 7 días YYYY-MM-DD (Lunes a Domingo) a partir de un Lunes ISO.
+ */
+export function diasDeSemanaDesdeLunes(lunesISO: string): string[] {
+  return Array.from({ length: 7 }, (_, i) => sumarDias(lunesISO, i));
+}
+
+export interface ResumenSemanalHabito {
+  cumplidos: number;
+  aplicables: number;
+  porcentaje: number | null;
+}
+
+/**
+ * Calcula el cumplimiento real de un hábito en una semana (solo sobre días
+ * aplicables según `aplicaHoy` y <= `hoyISO`, sin penalizar días futuros ni
+ * días en los que el hábito no tocaba).
+ */
+export function calcularResumenSemanalHabito(
+  habito: Pick<HabitoDefinicion, "frecuencia" | "diasSemana">,
+  registrosPorDia: Map<string, HabitoRegistro>,
+  diasSemanaISO: string[],
+  hoyISO: string
+): ResumenSemanalHabito {
+  let aplicables = 0;
+  let cumplidos = 0;
+
+  for (const dia of diasSemanaISO) {
+    if (dia > hoyISO) continue;
+    if (!aplicaHoy(habito, dia)) continue;
+    aplicables++;
+    const reg = registrosPorDia.get(dia);
+    if (esCumplidoHabito(reg?.nivelEjecutado)) {
+      cumplidos++;
+    }
+  }
+
+  return {
+    cumplidos,
+    aplicables,
+    porcentaje:
+      aplicables > 0 ? Math.round((cumplidos / aplicables) * 100) : null,
+  };
+}
+
+/**
+ * Racha actual de días aplicables cumplidos consecutivos (MIN, MED o MAX).
+ * Si hoy todavía no se marcó, cuenta la racha activa hasta ayer para no
+ * mostrarla en 0 antes de terminar el día. Salta días donde `!aplicaHoy`.
+ */
+export function calcularRachaHabito(
+  habito: Pick<HabitoDefinicion, "frecuencia" | "diasSemana">,
+  registrosPorDia: Map<string, HabitoRegistro>,
+  hoyISO: string,
+  maxDiasAtras = 90
+): number {
+  let racha = 0;
+  let cursor = hoyISO;
+
+  // Si hoy aplica pero todavía no se registró, arrancamos a contar desde ayer
+  if (aplicaHoy(habito, hoyISO) && !registrosPorDia.has(hoyISO)) {
+    cursor = sumarDias(hoyISO, -1);
+  }
+
+  for (let i = 0; i < maxDiasAtras; i++) {
+    if (!aplicaHoy(habito, cursor)) {
+      cursor = sumarDias(cursor, -1);
+      continue;
+    }
+    const reg = registrosPorDia.get(cursor);
+    if (esCumplidoHabito(reg?.nivelEjecutado)) {
+      racha++;
+      cursor = sumarDias(cursor, -1);
+    } else {
+      break;
+    }
+  }
+
+  return racha;
 }

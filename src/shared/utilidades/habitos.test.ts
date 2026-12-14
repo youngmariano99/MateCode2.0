@@ -7,6 +7,9 @@ import {
   requiereMinimoObligatorio,
   idRegistroHabito,
   aplicaHoy,
+  calcularRachaHabito,
+  calcularResumenSemanalHabito,
+  diasDeSemanaDesdeLunes,
   type HabitoRegistro,
 } from "../../domain/entidades/habitos.entity";
 
@@ -227,5 +230,63 @@ describe("El Acordeón: use-case", () => {
       "2026-01-12"
     );
     assert.deepStrictEqual(faltantes, ["2026-01-10", "2026-01-12"]);
+  });
+
+  test("Habit Tracker: resumen semanal, racha respetando días específicos y eliminarRegistro", async () => {
+    const creado = await useCase.crearHabito({
+      nombre: "Entrenar Lun-Mié-Vie",
+      descripcionMin: "15 min",
+      descripcionMed: "35 min",
+      descripcionMax: "50 min",
+      area: "personal",
+      frecuencia: "dias_especificos",
+      diasSemana: [1, 3, 5],
+    });
+    assert.strictEqual(creado.ok, true);
+    const habitoId = creado.valor!;
+
+    // Semana del lunes 2026-12-07 (Lun 07, Mié 09, Vie 11). Hoy = Vie 2026-12-11
+    await useCase.registrarNivel({
+      habitoId,
+      diaTarea: "2026-12-07",
+      nivelEjecutado: "MIN",
+    });
+    await useCase.registrarNivel({
+      habitoId,
+      diaTarea: "2026-12-09",
+      nivelEjecutado: "MED",
+    });
+    await useCase.registrarNivel({
+      habitoId,
+      diaTarea: "2026-12-11",
+      nivelEjecutado: "MAX",
+    });
+
+    const habito = (await db.habito_definicion.get(habitoId))!;
+    const regs = await db.habito_registro
+      .where("habitoId")
+      .equals(habitoId)
+      .toArray();
+    const mapa = new Map(regs.map((r) => [r.diaTarea, r]));
+    const semana = diasDeSemanaDesdeLunes("2026-12-07");
+
+    const resumen = calcularResumenSemanalHabito(
+      habito,
+      mapa,
+      semana,
+      "2026-12-11"
+    );
+    assert.strictEqual(resumen.aplicables, 3);
+    assert.strictEqual(resumen.cumplidos, 3);
+    assert.strictEqual(resumen.porcentaje, 100);
+    assert.strictEqual(calcularRachaHabito(habito, mapa, "2026-12-11"), 3);
+
+    // Desmarcar el viernes con eliminarRegistro
+    const del = await useCase.eliminarRegistro(habitoId, "2026-12-11");
+    assert.strictEqual(del.ok, true);
+    assert.strictEqual(
+      await db.habito_registro.get(idRegistroHabito(habitoId, "2026-12-11")),
+      undefined
+    );
   });
 });

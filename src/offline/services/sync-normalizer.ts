@@ -85,7 +85,9 @@ const CAMPOS_NULL_EXPLICITO = new Set([
  * para que las inserciones bulk nunca violen llaves foráneas.
  */
 export const TABLAS_SYNC_CANONICAS = [
-  // Proyectos & Automatización IA
+  // CRM (clientes debe sincronizar antes de proyectos por FK proyectos.cliente_id)
+  "clientes",
+  "contactos",
   "proyectos",
   "epicas",
   "sprints",
@@ -97,9 +99,6 @@ export const TABLAS_SYNC_CANONICAS = [
   "proyecto_estado_tecnico",
   "proyecto_config_automatizacion",
   "task_execution_checkpoints",
-  // CRM
-  "clientes",
-  "contactos",
   "contratos",
   "documentos",
   "pagos",

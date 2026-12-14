@@ -134,6 +134,28 @@ export class GestionarHabitosUseCase {
   }
 
   /**
+   * Elimina el registro de un día puntual (para desmarcar o limpiar un error
+   * de toque desde el Habit Tracker sin dejar registros falsos).
+   */
+  public async eliminarRegistro(
+    habitoId: string,
+    diaTarea: string
+  ): Promise<Resultado<void>> {
+    const id = idRegistroHabito(habitoId, diaTarea);
+    try {
+      await db.habito_registro.delete(id);
+      await QueueService.encolar("habito_registro", "eliminar", id, { id });
+      return Resultado.exito(undefined);
+    } catch (err) {
+      return Resultado.falla(
+        new ErrorDominio(
+          err instanceof Error ? err.message : "Error al limpiar el registro."
+        )
+      );
+    }
+  }
+
+  /**
    * Días entre `desdeISO` (exclusivo) y `hastaISO` (inclusivo, normalmente
    * "ayer") en los que el hábito aplicaba (`aplicaHoy`) pero no tiene
    * `habito_registro` — la base del panel de recuperación tras un desvío.

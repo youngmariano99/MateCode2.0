@@ -134,10 +134,33 @@ const JSON_FIELDS = [
   "guiaPruebasManual",
 ];
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const UUID_OPTIONAL_FIELDS = [
+  "agenciaId",
+  "responsableId",
+  "usuarioId",
+  "creadoPor",
+  "actualizadoPor",
+  "eliminadoPor",
+];
+
 function normalizarPayload(
+  table: string,
   record: Record<string, unknown>
 ): Record<string, unknown> {
   const dbPayload = { ...record };
+
+  if (table === "clientes") {
+    const nombreFallback =
+      (typeof dbPayload.nombreComercial === "string" &&
+        dbPayload.nombreComercial.trim()) ||
+      (typeof dbPayload.empresa === "string" && dbPayload.empresa.trim()) ||
+      (typeof dbPayload.nombre === "string" && dbPayload.nombre.trim()) ||
+      "Sin nombre";
+    dbPayload.nombreComercial = nombreFallback;
+  }
 
   for (const field of DATE_FIELDS) {
     const val = dbPayload[field];
@@ -151,6 +174,13 @@ function normalizarPayload(
 
   for (const field of EMPTY_TO_NULL_FIELDS) {
     if (dbPayload[field] === "") {
+      dbPayload[field] = null;
+    }
+  }
+
+  for (const field of UUID_OPTIONAL_FIELDS) {
+    const val = dbPayload[field];
+    if (typeof val === "string" && !UUID_REGEX.test(val)) {
       dbPayload[field] = null;
     }
   }
@@ -201,7 +231,7 @@ export async function POST(req: NextRequest) {
       try {
         await db.transaction(async (tx) => {
           const normalizados = (records as Record<string, unknown>[]).map(
-            (record) => normalizarPayload(record)
+            (record) => normalizarPayload(table, record)
           );
 
           // Resolución de conflictos (last-write-wins por actualizadoEn): una

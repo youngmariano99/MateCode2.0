@@ -196,21 +196,37 @@ export const tiposSoftware = pgTable("tipos_software", {
 });
 
 export const clientes = pgTable("clientes", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  agenciaId: uuid("agencia_id")
-    .references(() => agencias.id)
-    .notNull(),
-  nombreComercial: varchar("nombre_comercial", { length: 255 }).notNull(),
+  id: varchar("id", { length: 255 }).primaryKey(),
+  agenciaId: uuid("agencia_id").references(() => agencias.id),
+  nombreComercial: varchar("nombre_comercial", { length: 255 }),
   razonSocial: varchar("razon_social", { length: 255 }),
   cuit: varchar("cuit", { length: 50 }),
   sitioWeb: varchar("sitio_web", { length: 255 }),
   estado: varchar("estado", { length: 50 }).default("lead").notNull(),
+  // Campos del CRM offline-first
+  nombre: varchar("nombre", { length: 255 }),
+  correo: varchar("correo", { length: 255 }),
+  empresa: varchar("empresa", { length: 255 }),
+  cargo: varchar("cargo", { length: 120 }),
+  telefono: varchar("telefono", { length: 100 }),
+  whatsapp: varchar("whatsapp", { length: 100 }),
+  redes: text("redes"),
+  direccion: text("direccion"),
+  observaciones: text("observaciones"),
+  origenContacto: varchar("origen_contacto", { length: 100 }),
+  responsable: varchar("responsable", { length: 120 }),
+  etiquetas: jsonb("etiquetas"),
+  favorito: boolean("favorito").default(false),
+  latitud: doublePrecision("latitud"),
+  longitud: doublePrecision("longitud"),
+  fechaSeguimiento: timestamp("fecha_seguimiento"),
+  notaSeguimiento: text("nota_seguimiento"),
   ...columnasAuditoria,
 });
 
 export const contactos = pgTable("contactos", {
   id: uuid("id").primaryKey().defaultRandom(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   nombre: varchar("nombre", { length: 255 }).notNull(),
@@ -251,7 +267,7 @@ export const redesSociales = pgTable("redes_sociales", {
 
 export const direcciones = pgTable("direcciones", {
   id: uuid("id").primaryKey().defaultRandom(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   calle: varchar("calle", { length: 255 }).notNull(),
@@ -278,7 +294,7 @@ export const etiquetas = pgTable("etiquetas", {
 
 export const clienteEtiquetas = pgTable("cliente_etiquetas", {
   id: uuid("id").primaryKey().defaultRandom(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   etiquetaId: uuid("etiqueta_id")
@@ -305,7 +321,9 @@ export const estadosCliente = pgTable("estados_cliente", {
 export const proyectos = pgTable("proyectos", {
   id: varchar("id", { length: 255 }).primaryKey(),
   agenciaId: uuid("agencia_id").references(() => agencias.id),
-  clienteId: uuid("cliente_id").references(() => clientes.id),
+  clienteId: varchar("cliente_id", { length: 255 }).references(
+    () => clientes.id
+  ),
   nombre: varchar("nombre", { length: 255 }).notNull(),
   descripcion: text("descripcion"),
   tipo: varchar("tipo", { length: 100 }).notNull(),
@@ -313,6 +331,10 @@ export const proyectos = pgTable("proyectos", {
   fechaInicio: timestamp("fecha_inicio"),
   fechaEntrega: timestamp("fecha_entrega"),
   responsableId: uuid("responsable_id").references(() => usuarios.id),
+  stack: jsonb("stack"),
+  estandares: jsonb("estandares"),
+  productOwner: jsonb("product_owner"),
+  financiero: jsonb("financiero"),
   ...columnasAuditoria,
 });
 
@@ -356,7 +378,7 @@ export const pagos = pgTable("pagos", {
   agenciaId: uuid("agencia_id")
     .references(() => agencias.id)
     .notNull(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   proyectoId: varchar("proyecto_id", { length: 255 }).references(
@@ -402,7 +424,7 @@ export const contratos = pgTable("contratos", {
   agenciaId: uuid("agencia_id")
     .references(() => agencias.id)
     .notNull(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   proyectoId: varchar("proyecto_id", { length: 255 }).references(
@@ -613,7 +635,7 @@ export const catalogoKpiContenido = pgTable("catalogo_kpi_contenido", {
 
 export const visitas = pgTable("visitas", {
   id: uuid("id").primaryKey().defaultRandom(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   direccionId: uuid("direccion_id")
@@ -626,7 +648,7 @@ export const visitas = pgTable("visitas", {
 
 export const propuestas = pgTable("propuestas", {
   id: uuid("id").primaryKey().defaultRandom(),
-  clienteId: uuid("cliente_id")
+  clienteId: varchar("cliente_id", { length: 255 })
     .references(() => clientes.id)
     .notNull(),
   titulo: varchar("titulo", { length: 255 }).notNull(),
