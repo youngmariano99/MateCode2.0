@@ -221,6 +221,14 @@ export const PanelResumenSemanal: React.FC = () => {
                   </span>
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
+                  {f.noRealizadas.map((d) => (
+                    <span
+                      key={`nr_${d}`}
+                      className="rounded border border-rose-500/30 bg-rose-500/10 px-1.5 py-0.5 text-[10px] text-rose-300"
+                    >
+                      no hecha {d}
+                    </span>
+                  ))}
                   {f.pendientes.map((d) => (
                     <span
                       key={d}
@@ -243,6 +251,23 @@ export const PanelResumenSemanal: React.FC = () => {
                         title="La hice hoy"
                       >
                         hecha hoy
+                      </button>
+                      <button
+                        onClick={() =>
+                          void ejecutar(
+                            () =>
+                              registro.registrarNoRealizada(
+                                f.plantillaId,
+                                d,
+                                bloque.id
+                              ),
+                            "Sesión marcada como no realizada."
+                          )
+                        }
+                        className="font-bold text-rose-400 hover:underline"
+                        title="Marcar como no realizada"
+                      >
+                        no hecha
                       </button>
                       <button
                         onClick={() =>

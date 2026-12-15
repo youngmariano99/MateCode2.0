@@ -118,6 +118,17 @@ export class GestionarRegistroActividadUseCase {
       ? resultadosDePlan(plan)
       : resultadosDesdePlantilla(plantilla);
     const resultados = opcionesNivel?.resultadosOverride ?? planOriginal;
+    // Si esa rutina estaba marcada como "no realizada" ese mismo día, la
+    // reemplazamos limpiamente al marcarla ahora como hecha.
+    const prevNoRealizadas = await db.registro_actividad
+      .where("diaTarea")
+      .equals(diaTarea)
+      .and((r) => r.plantillaId === plantillaId && Boolean(r.noRealizada))
+      .toArray();
+    for (const prev of prevNoRealizadas) {
+      await this.eliminarRegistro(prev.id);
+    }
+
     return this.guardar({
       plantillaId,
       bloqueId: bloque?.id ?? bloqueId,
@@ -125,11 +136,54 @@ export class GestionarRegistroActividadUseCase {
       comoPlanificado:
         opcionesNivel?.nivelRutinaUsado === undefined ||
         opcionesNivel.nivelRutinaUsado === opcionesNivel.nivelRutinaPlanificado,
+      noRealizada: false,
       resultados,
       planificado: planOriginal,
       pasoBloque: plan?.paso,
       nivelRutinaUsado: opcionesNivel?.nivelRutinaUsado,
       nivelRutinaPlanificado: opcionesNivel?.nivelRutinaPlanificado,
+    });
+  }
+
+  /**
+   * Marca una sesión planificada como explícitamente "no realizada" en ese día
+   * (sin borrar el plan ni moverlo, y sin sumarla como sesión hecha en el %).
+   */
+  public async registrarNoRealizada(
+    plantillaId: string,
+    diaTarea: string,
+    bloqueId?: string,
+    notas?: string
+  ): Promise<Resultado<string>> {
+    const plantilla = await db.plantilla_rutina.get(plantillaId);
+    if (!plantilla) {
+      return Resultado.falla(
+        new ErrorNoEncontrado("No se encontró la rutina.")
+      );
+    }
+    const yaExiste = await db.registro_actividad
+      .where("diaTarea")
+      .equals(diaTarea)
+      .and((r) => r.plantillaId === plantillaId && Boolean(r.noRealizada))
+      .first();
+    if (yaExiste) {
+      return Resultado.exito(yaExiste.id);
+    }
+
+    const { plan, bloque } = await this.planParaSesion(
+      plantillaId,
+      diaTarea,
+      bloqueId
+    );
+    return this.guardar({
+      plantillaId,
+      bloqueId: bloque?.id ?? bloqueId,
+      diaTarea,
+      comoPlanificado: false,
+      noRealizada: true,
+      resultados: [],
+      pasoBloque: plan?.paso,
+      notas: notas?.trim() || undefined,
     });
   }
 

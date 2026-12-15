@@ -48,9 +48,9 @@ export const PanelEstadisticas: React.FC = () => {
     );
   }
 
-  const ordenados = [...registros].sort((a, b) =>
-    a.diaTarea.localeCompare(b.diaTarea)
-  );
+  const ordenados = registros
+    .filter((r) => !r.noRealizada)
+    .sort((a, b) => a.diaTarea.localeCompare(b.diaTarea));
   const ejerciciosDelBloque = Array.from(
     new Set(
       ordenados.flatMap((r) => r.resultados.map((res) => res.ejercicioId))

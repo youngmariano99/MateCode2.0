@@ -13,6 +13,8 @@ import {
 } from "../../domain/entidades/ejercicio.entity";
 import { calcularMejoraEjercicio } from "../../domain/entidades/registro-actividad.entity";
 import type { RegistroActividad } from "../../domain/entidades/registro-actividad.entity";
+import { resumirSemanaBloque } from "../../domain/entidades/progresion-entrenamiento.entity";
+import { calcularCumplimientoEntrenamientoSemanal } from "../../domain/entidades/progresion-niveles.entity";
 import {
   obtenerDiaTareaHoy,
   sumarDias,
@@ -381,6 +383,81 @@ describe("Entrenamiento: use-cases", () => {
     const row = await db.registro_actividad.get(sesion.valor);
     assert.strictEqual(row?.resultados.length, 2);
     assert.strictEqual(row?.resultados[0].rondasCompletadas, 5);
+  });
+
+  test("registrarNoRealizada marca la sesión sin sumarla al cumplimiento y se reemplaza si luego se hace", async () => {
+    const plantilla = await plantillas.crearPlantilla({
+      nombre: "Fuerza A",
+      formato: "tradicional",
+      tipoEstructura: "series",
+      estructura: {
+        bloques: [
+          {
+            ejercicioId: "cej_emp_flexiones",
+            sets: [{ reps: 10 }, { reps: 10 }],
+          },
+        ],
+      },
+    });
+    const bloqueRes = await bloques.crearBloque({
+      nombre: "Bloque Test",
+      diaInicio: "2026-01-05",
+      diaFin: "2026-01-11",
+      ejeProgresionDefault: "volumen",
+      rutinasProgramadas: [
+        { plantillaId: plantilla.valor, diasSemana: [1, 3, 5] },
+      ],
+    });
+    const bloque = (await db.bloque_entrenamiento.get(bloqueRes.valor))!;
+
+    // Lunes hecha, Miércoles marcada como no realizada
+    await registros.registrarComoPlanificado(
+      plantilla.valor,
+      "2026-01-05",
+      bloque.id
+    );
+    const nr = await registros.registrarNoRealizada(
+      plantilla.valor,
+      "2026-01-07",
+      bloque.id,
+      "Sin tiempo hoy"
+    );
+    assert.strictEqual(nr.ok, true);
+    const rowNr = await db.registro_actividad.get(nr.valor);
+    assert.strictEqual(rowNr?.noRealizada, true);
+    assert.strictEqual(rowNr?.resultados.length, 0);
+
+    const todos = await db.registro_actividad.toArray();
+    const resumen = resumirSemanaBloque(bloque, 0, todos);
+    // Solo 1 hecha de 3 planificadas (la no realizada NO suma como hecha, pero sale de pendientes)
+    assert.strictEqual(resumen.hechas, 1);
+    assert.strictEqual(resumen.planificadas, 3);
+    assert.deepStrictEqual(resumen.filas[0].noRealizadas, ["2026-01-07"]);
+    assert.strictEqual(
+      resumen.filas[0].pendientes.includes("2026-01-07"),
+      false
+    );
+
+    // En niveles, la noRealizada tampoco suma sesiones completadas
+    const cump = calcularCumplimientoEntrenamientoSemanal({
+      sesionesPlanificadas: 3,
+      registrosSemana: todos,
+      parametros: ["sesiones_completadas"],
+    });
+    assert.strictEqual(cump.desglose.sesiones_completadas, 33);
+
+    // Si después el usuario cambia de opinión y la marca hecha ese mismo día, reemplaza la noRealizada
+    await registros.registrarComoPlanificado(
+      plantilla.valor,
+      "2026-01-07",
+      bloque.id
+    );
+    const delMiercoles = await db.registro_actividad
+      .where("diaTarea")
+      .equals("2026-01-07")
+      .toArray();
+    assert.strictEqual(delMiercoles.length, 1);
+    assert.strictEqual(Boolean(delMiercoles[0].noRealizada), false);
   });
 });
 

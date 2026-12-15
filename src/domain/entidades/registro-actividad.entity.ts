@@ -47,8 +47,22 @@ export interface RegistroActividad {
   nivelRutinaUsado?: number;
   /** Nivel de rutina que estaba planificado para ese día (para comparar si bajó/subió en vivo). */
   nivelRutinaPlanificado?: number;
+  /** Marca explícita de sesión planificada que se decidió no realizar (no suma al cumplimiento ni al progreso). */
+  noRealizada?: boolean;
   notas?: string;
   creadoEn: number;
+}
+
+export function esSesionNoRealizada(
+  reg?: Pick<RegistroActividad, "noRealizada">
+): boolean {
+  return Boolean(reg?.noRealizada);
+}
+
+export function esSesionRealizada(
+  reg?: Pick<RegistroActividad, "noRealizada">
+): boolean {
+  return Boolean(reg && !reg.noRealizada);
 }
 
 const resultadoSetSchema = z.object({
@@ -78,6 +92,7 @@ export const registrarActividadSchema = z.object({
   pasoBloque: z.number().int().optional(),
   nivelRutinaUsado: z.number().int().min(0).optional(),
   nivelRutinaPlanificado: z.number().int().min(0).optional(),
+  noRealizada: z.boolean().optional(),
   notas: z.string().optional(),
 });
 export type RegistrarActividadInput = z.input<typeof registrarActividadSchema>;
@@ -120,6 +135,7 @@ export function calcularMejoraEjercicio(
   eje: EjeProgresion
 ): ResumenMejoraEjercicio | undefined {
   const relevantes = registros
+    .filter((r) => !r.noRealizada)
     .map((r) => r.resultados.find((res) => res.ejercicioId === ejercicioId))
     .filter((r): r is ResultadoEjercicio => !!r);
 

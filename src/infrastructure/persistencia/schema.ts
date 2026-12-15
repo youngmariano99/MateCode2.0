@@ -1016,7 +1016,7 @@ export const habitoRegistro = pgTable("habito_registro", {
   // "diaTarea" y no "fecha": ver nota en tarea_diaria — evita que la ruta
   // de sync lo trate como timestamp automáticamente.
   diaTarea: varchar("dia_tarea", { length: 10 }).notNull(),
-  nivelEjecutado: varchar("nivel_ejecutado", { length: 10 }).notNull(), // MIN | MED | MAX | NO_CUMPLIDO
+  nivelEjecutado: varchar("nivel_ejecutado", { length: 20 }).notNull(), // MIN | MED | MAX | NO_CUMPLIDO
   motivoIncumplimiento: varchar("motivo_incumplimiento", { length: 255 }), // texto libre de catalogo_etiquetas
   creadoEn: timestamp("creado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),
@@ -1083,6 +1083,7 @@ export const registroActividad = pgTable("registro_actividad", {
   pasoBloque: integer("paso_bloque"),
   nivelRutinaUsado: integer("nivel_rutina_usado"),
   nivelRutinaPlanificado: integer("nivel_rutina_planificado"),
+  noRealizada: boolean("no_realizada").default(false),
   notas: text("notas"),
   creadoEn: timestamp("creado_en").defaultNow().notNull(),
   eliminadoEn: timestamp("eliminado_en"),

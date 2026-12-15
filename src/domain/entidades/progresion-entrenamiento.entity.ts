@@ -518,6 +518,8 @@ export interface FilaRutinaSemana {
   plantillaId: string;
   planificadas: number;
   hechas: number;
+  /** Días (YYYY-MM-DD) marcados explícitamente como no realizados. */
+  noRealizadas: string[];
   /** Días (YYYY-MM-DD) en que tocaba y todavía no hay registro. */
   pendientes: string[];
 }
@@ -556,7 +558,12 @@ export function resumirSemanaBloque(
   indice: number,
   registros: Pick<
     RegistroActividad,
-    "plantillaId" | "diaTarea" | "bloqueId" | "resultados" | "planificado"
+    | "plantillaId"
+    | "diaTarea"
+    | "bloqueId"
+    | "resultados"
+    | "planificado"
+    | "noRealizada"
   >[]
 ): ResumenSemanaBloque {
   const { desde, hasta } = rangoSemanaBloque(b, indice);
@@ -566,6 +573,9 @@ export function resumirSemanaBloque(
       r.diaTarea <= hasta &&
       (!r.bloqueId || r.bloqueId === b.id)
   );
+  const realizadas = delRango.filter((r) => !r.noRealizada);
+  const noRealizadas = delRango.filter((r) => Boolean(r.noRealizada));
+
   const filas = new Map<string, FilaRutinaSemana>();
   for (let d = desde; d <= hasta; d = sumarDias(d, 1)) {
     for (const r of rutinasDelDia(b, d)) {
@@ -573,6 +583,7 @@ export function resumirSemanaBloque(
         plantillaId: r.plantillaId,
         planificadas: 0,
         hechas: 0,
+        noRealizadas: [],
         pendientes: [],
       };
       f.planificadas++;
@@ -580,9 +591,22 @@ export function resumirSemanaBloque(
       filas.set(r.plantillaId, f);
     }
   }
+
+  // Quitar de pendientes los días marcados explícitamente como "no realizada"
+  for (const nr of noRealizadas) {
+    const f = filas.get(nr.plantillaId);
+    if (!f) continue;
+    if (f.pendientes.includes(nr.diaTarea)) {
+      f.pendientes = f.pendientes.filter((d) => d !== nr.diaTarea);
+      if (!f.noRealizadas.includes(nr.diaTarea)) {
+        f.noRealizadas.push(nr.diaTarea);
+      }
+    }
+  }
+
   let extras = 0;
   const porPlantilla = new Map<string, number>();
-  for (const r of delRango)
+  for (const r of realizadas)
     porPlantilla.set(r.plantillaId, (porPlantilla.get(r.plantillaId) ?? 0) + 1);
   for (const [plantillaId, hechas] of porPlantilla) {
     const f = filas.get(plantillaId);
@@ -599,7 +623,7 @@ export function resumirSemanaBloque(
   const planificadas = lista.reduce((s, f) => s + f.planificadas, 0);
   const hechas = lista.reduce((s, f) => s + f.hechas, 0);
 
-  const conPlan = delRango.filter(
+  const conPlan = realizadas.filter(
     (r) => r.planificado && r.planificado.length > 0
   );
   const planeado = conPlan.reduce((s, r) => s + total(r.planificado!), 0);

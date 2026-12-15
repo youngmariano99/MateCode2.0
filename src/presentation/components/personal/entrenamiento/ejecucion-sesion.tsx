@@ -188,7 +188,12 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
   const tocanHoy = bloqueActivo
     ? rutinasDelDia(bloqueActivo, hoy).map((r) => r.plantillaId)
     : [];
-  const hechasHoy = new Set(registrosHoy.map((r) => r.plantillaId));
+  const hechasHoy = new Set(
+    registrosHoy.filter((r) => !r.noRealizada).map((r) => r.plantillaId)
+  );
+  const noRealizadasHoy = new Set(
+    registrosHoy.filter((r) => Boolean(r.noRealizada)).map((r) => r.plantillaId)
+  );
 
   const iniciarExcepcion = () => {
     if (!plantilla) return;
@@ -240,6 +245,28 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
     setGuardando(false);
     if (res.ok) finalizar(res.valor);
     else mostrarToast(res.error!.mensaje, "error");
+  };
+
+  const registrarNoRealizadaHoy = async () => {
+    if (!plantilla) return;
+    setGuardando(true);
+    const res = await useCase.registrarNoRealizada(
+      plantilla.id,
+      hoy,
+      bloqueActivo?.id,
+      notas || undefined
+    );
+    setGuardando(false);
+    if (res.ok) {
+      setPlantillaId("");
+      setNivelEnVivo(null);
+      setEditando(false);
+      setNotas("");
+      setResultadosEdicion([]);
+      mostrarToast("Sesión marcada como no realizada.", "info");
+    } else {
+      mostrarToast(res.error!.mensaje, "error");
+    }
   };
 
   const guardarExcepcion = async () => {
@@ -322,7 +349,9 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
                       ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
                       : hechasHoy.has(id)
                         ? "border-[#2A2A2E] text-zinc-600 line-through"
-                        : "border-[#2A2A2E] text-zinc-300 hover:border-emerald-500/40"
+                        : noRealizadasHoy.has(id)
+                          ? "border-rose-500/30 text-rose-400/70 line-through"
+                          : "border-[#2A2A2E] text-zinc-300 hover:border-emerald-500/40"
                   }`}
                 >
                   {activas.find((p) => p.id === id)?.nombre ?? id}
@@ -537,6 +566,14 @@ export const EjecucionSesion: React.FC<EjecucionSesionProps> = ({
           </Button>
           <Button variant="outline" onClick={iniciarExcepcion}>
             Fue distinto
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() => void registrarNoRealizadaHoy()}
+            cargando={guardando}
+            className="border border-rose-500/30 text-rose-300 hover:bg-rose-500/10 hover:text-rose-200"
+          >
+            No la hice hoy
           </Button>
         </div>
       )}

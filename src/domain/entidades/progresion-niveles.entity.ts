@@ -995,6 +995,8 @@ export function calcularCumplimientoEntrenamientoSemanal(params: {
   desglose: Partial<Record<ParametroEvaluacionNivel, number>>;
 } {
   const { sesionesPlanificadas, registrosSemana, parametros } = params;
+  // Las sesiones marcadas como "noRealizada" nunca suman al % de cumplimiento
+  const realizadas = registrosSemana.filter((r) => !r.noRealizada);
   const desglose: Partial<Record<ParametroEvaluacionNivel, number>> = {};
 
   // 1. Sesiones completadas
@@ -1002,9 +1004,9 @@ export function calcularCumplimientoEntrenamientoSemanal(params: {
     sesionesPlanificadas > 0
       ? Math.min(
           100,
-          Math.round((registrosSemana.length / sesionesPlanificadas) * 100)
+          Math.round((realizadas.length / sesionesPlanificadas) * 100)
         )
-      : registrosSemana.length > 0
+      : realizadas.length > 0
         ? 100
         : 0;
   desglose.sesiones_completadas = pctSesiones;
@@ -1015,7 +1017,7 @@ export function calcularCumplimientoEntrenamientoSemanal(params: {
   let volPlan = 0;
   let volHecho = 0;
 
-  for (const reg of registrosSemana) {
+  for (const reg of realizadas) {
     const plan = reg.planificado ?? reg.resultados;
     for (const p of plan) {
       seriesPlan += p.sets.length;
@@ -1038,7 +1040,7 @@ export function calcularCumplimientoEntrenamientoSemanal(params: {
   // Ponderar series/volumen también por la asistencia a sesiones si faltaron sesiones
   const factorAsistencia =
     sesionesPlanificadas > 0
-      ? Math.min(1, registrosSemana.length / sesionesPlanificadas)
+      ? Math.min(1, realizadas.length / sesionesPlanificadas)
       : 1;
 
   const pctSeries =

@@ -170,6 +170,19 @@ export const CalendarioEntrenamiento: React.FC = () => {
     else mostrarToast("Sesión registrada.", "exito");
   };
 
+  const marcarNoHecha = async (plantillaId: string, dia: string) => {
+    const clave = `no_${plantillaId}_${dia}`;
+    setRegistrando(clave);
+    const res = await registroUseCase.registrarNoRealizada(
+      plantillaId,
+      dia,
+      bloqueActivo?.id
+    );
+    setRegistrando(null);
+    if (!res.ok) mostrarToast(res.error!.mensaje, "error");
+    else mostrarToast("Marcada como no realizada.", "info");
+  };
+
   const registrarLibreEnDia = async (dia: string) => {
     if (!rutinaElegidaLibre) return;
     setRegistrando(`libre_${dia}`);
@@ -349,6 +362,15 @@ export const CalendarioEntrenamiento: React.FC = () => {
                   >
                     ✓ La hice hoy
                   </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void marcarNoHecha(item.plantillaId, item.dia)
+                    }
+                    className="rounded-md border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20"
+                  >
+                    × No la hice
+                  </button>
                 </div>
               </div>
             ))}
@@ -368,7 +390,16 @@ export const CalendarioEntrenamiento: React.FC = () => {
                 pasaFiltro(r.plantillaId)
               );
             const tieneHecha = registros.some(
-              (reg) => reg.diaTarea === dia && pasaFiltro(reg.plantillaId)
+              (reg) =>
+                reg.diaTarea === dia &&
+                !reg.noRealizada &&
+                pasaFiltro(reg.plantillaId)
+            );
+            const tieneNoHecha = registros.some(
+              (reg) =>
+                reg.diaTarea === dia &&
+                Boolean(reg.noRealizada) &&
+                pasaFiltro(reg.plantillaId)
             );
             const letra = NOMBRES_DIA[
               new Date(`${dia}T00:00:00Z`).getUTCDay()
@@ -396,9 +427,11 @@ export const CalendarioEntrenamiento: React.FC = () => {
                   className={`h-1.5 w-1.5 rounded-full ${
                     tieneHecha
                       ? "bg-emerald-400"
-                      : tieneRecomendada
-                        ? "bg-sky-400"
-                        : "bg-transparent"
+                      : tieneNoHecha
+                        ? "bg-rose-400"
+                        : tieneRecomendada
+                          ? "bg-sky-400"
+                          : "bg-transparent"
                   }`}
                 />
               </button>
@@ -478,8 +511,11 @@ export const CalendarioEntrenamiento: React.FC = () => {
                   const regHecho = registrosDelDia.find(
                     (reg) => reg.plantillaId === r.plantillaId
                   );
-                  const hecha = Boolean(regHecho);
+                  const noRealizada = Boolean(regHecho?.noRealizada);
+                  const hecha = Boolean(regHecho && !regHecho.noRealizada);
+                  const conRegistro = Boolean(regHecho);
                   const clave = `${r.plantillaId}_${dia}`;
+                  const claveNo = `no_${r.plantillaId}_${dia}`;
 
                   return (
                     <div
@@ -487,7 +523,9 @@ export const CalendarioEntrenamiento: React.FC = () => {
                       className={`flex flex-col gap-1.5 rounded-lg border-l-2 bg-[#0D0D0F] p-2 ${
                         hecha
                           ? "border-emerald-500/70 opacity-75"
-                          : BORDE_POR_CATEGORIA[cat]
+                          : noRealizada
+                            ? "border-rose-500/60 opacity-75"
+                            : BORDE_POR_CATEGORIA[cat]
                       }`}
                     >
                       <div className="flex items-start justify-between gap-1">
@@ -501,7 +539,7 @@ export const CalendarioEntrenamiento: React.FC = () => {
                             })
                           }
                           className={`text-left text-xs font-bold hover:text-emerald-400 ${
-                            hecha
+                            conRegistro
                               ? "text-zinc-400 line-through"
                               : "text-zinc-100"
                           }`}
@@ -515,26 +553,37 @@ export const CalendarioEntrenamiento: React.FC = () => {
                         <Badge color={COLOR_CATEGORIA_BADGE[cat]}>
                           {ETIQUETA_CATEGORIA_RUTINA[cat].split(" ")[0]}
                         </Badge>
-                        {!hecha && (
+                        {!conRegistro && (
                           <span className="text-[9px] font-semibold text-zinc-500">
                             {esPasado ? "Pendiente" : "Recomendada"}
                           </span>
                         )}
                       </div>
 
-                      {!hecha ? (
+                      {!conRegistro ? (
                         <div className="flex flex-col gap-1 pt-0.5">
-                          <div className="flex gap-1">
+                          <div className="flex flex-wrap gap-1">
                             <Button
                               variant="outline"
                               onClick={() =>
                                 void marcarHecha(r.plantillaId, dia)
                               }
                               cargando={registrando === clave}
-                              className="flex-1 px-1.5 py-0.5 text-[10px]"
+                              className="min-h-8 flex-1 px-1.5 py-0.5 text-[10px]"
                             >
                               ✓ Hecha
                             </Button>
+                            <button
+                              type="button"
+                              disabled={registrando === claveNo}
+                              onClick={() =>
+                                void marcarNoHecha(r.plantillaId, dia)
+                              }
+                              className="min-h-8 rounded-lg border border-[#2A2A2E] px-1.5 text-[10px] font-bold text-zinc-400 transition-colors hover:border-rose-500/50 hover:text-rose-300 disabled:opacity-50"
+                              title="Marcar sesión como no realizada"
+                            >
+                              No hecha
+                            </button>
                             <button
                               type="button"
                               onClick={() =>
@@ -542,7 +591,7 @@ export const CalendarioEntrenamiento: React.FC = () => {
                                   moviendoClave === clave ? null : clave
                                 )
                               }
-                              className="rounded-lg border border-[#2A2A2E] px-1.5 text-[10px] font-bold text-zinc-400 hover:text-zinc-200"
+                              className="min-h-8 rounded-lg border border-[#2A2A2E] px-1.5 text-[10px] font-bold text-zinc-400 hover:text-zinc-200"
                               title="Mover solo por esta semana"
                             >
                               Mover
@@ -588,23 +637,41 @@ export const CalendarioEntrenamiento: React.FC = () => {
                       ) : (
                         regHecho && (
                           <div className="flex items-center justify-between text-[10px] text-zinc-500">
-                            <span className="font-semibold text-emerald-400">
-                              ✓ Hecha
-                            </span>
+                            {noRealizada ? (
+                              <span className="font-semibold text-rose-400">
+                                × No hecha
+                              </span>
+                            ) : (
+                              <span className="font-semibold text-emerald-400">
+                                ✓ Hecha
+                              </span>
+                            )}
                             <div className="flex gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setCambiandoFechaRegId(
-                                    cambiandoFechaRegId === regHecho.id
-                                      ? null
-                                      : regHecho.id
-                                  )
-                                }
-                                className="hover:text-sky-400"
-                              >
-                                Día
-                              </button>
+                              {noRealizada ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void marcarHecha(r.plantillaId, dia)
+                                  }
+                                  className="hover:text-emerald-400"
+                                >
+                                  Hecha
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCambiandoFechaRegId(
+                                      cambiandoFechaRegId === regHecho.id
+                                        ? null
+                                        : regHecho.id
+                                    )
+                                  }
+                                  className="hover:text-sky-400"
+                                >
+                                  Día
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() =>
